@@ -1,468 +1,302 @@
 "use client";
+
+import { useState } from "react";
+import Link from "next/link";
+import { motion, AnimatePresence } from "framer-motion";
 import {
-  FaHtml5,
-  FaFigma,
-  FaNodeJs,
-  FaPython,
-  FaJava,
-  FaDatabase,
-  FaGithub,
-} from "react-icons/fa";
-import {
-  SiPytorch,
-  SiTailwindcss,
-  SiNextdotjs,
-  SiApachespark,
-  SiTensorflow,
-  SiKeras,
-  SiScikitlearn,
-  SiOpencv,
-  SiSpringboot,
-  SiFlask,
-  SiMongodb,
-} from "react-icons/si";
-
-const about = {
-  title: "About",
-  desc: "Final-year Computer Science student specializing in AI, Data, and Backend Development. Skilled in Python, machine learning, and data analysis, with a proactive mindset and strong collaboration skills. Seeking roles to leverage technical expertise and grow into Junior positions.",
-  info: [
-    {
-      fieldName: "Name",
-      fieldValue: "Nguyễn Minh Phú",
-    },
-    // {
-    //   fieldName: "Phone",
-    //   fieldValue: "(+84) 336 667 903",
-    // },
-    // {
-    //   fieldName: "Experience",
-    //   fieldValue: "No",
-    // },
-    {
-      fieldName: "LinkedIn",
-      fieldValue: "nmphu",
-    },
-    {
-      fieldName: "Nationality",
-      fieldValue: "Vietnamese",
-    },
-    {
-      fieldName: "Email",
-      fieldValue: "phumintsnguyen@gmail.com",
-    },
-    {
-      fieldName: "Freelance",
-      fieldValue: "Available",
-    },
-    {
-      fieldName: "Languages",
-      fieldValue: "English",
-    },
-  ],
-};
-
-const experience = {
-  icon: "/assets/resume/badge.svg",
-  title: "experience",
-  desc: "As an undergraduate, I have worked on projects like real-time vehicle detection using YOLOv10 and a full-stack e-commerce app, honing skills in backend development, data processing, and machine learning. Currently, as a Teaching Assistant at Life Skill Academy, I manage attendance, coordinate classes, and assist students, enhancing my communication and organizational skills.",
-  items: [
-    {
-      company: "TDTU's Division of Skills Training",
-      position: "Teaching Assistant",
-      duration: "2023 - 2025",
-    },
-  ],
-};
-
-const education = {
-  icon: "/assets/resume/cap.svg",
-  title: "education",
-  desc: "I am currently pursuing a Bachelor of Computer Science at Ton Duc Thang University. My coursework has equipped me with a solid understanding of algorithms, database systems, machine learning, and software engineering principles. Through academic competitions and extracurricular activities, I have expanded my knowledge beyond the classroom, gaining practical insights into real-world applications of technology. With an expected graduation date of the end of 2025, I am committed to lifelong learning and professional excellence.",
-  items: [
-    // {
-    //   institution: "Online Course Platform",
-    //   degree: "Full Stack Web Development Bootcamp",
-    //   duration: "2025",
-    // },
-    {
-      institution: "Ton Duc Thang University",
-      degree: "Computer Science",
-      degreeTitle: "Bachelor of Computer Science",
-      duration: "2021 - 2025",
-      courseHighlights: [
-        "Machine Learning & Deep Learning",
-        "Data Structures & Algorithms",
-        "Database Systems & Analysis",
-        "Security & Cloud Computing",
-        "Web Development & Business Analysis",
-      ],
-    },
-    {
-      institution: "VAIP",
-      degree: "AI Programming for Engineering",
-      degreeTitle: "Certificate of Completion",
-      duration: "Summer 2024",
-      courseHighlights: "",
-    },
-  ],
-};
-const skills = {
-  icon: "/assets/resume/cap.svg",
-  title: "skills",
-  desc: "I am proficient in a variety of programming languages, tools, and frameworks that enable me to develop efficient and scalable solutions. My expertise spans data processing, machine learning, and other technologies. I am also experienced in collaborative tools for version control and project management.",
-  skillList: [
-    {
-      icon: <FaPython />,
-      name: "python",
-    },
-    {
-      icon: <FaJava />,
-      name: "java",
-    },
-    {
-      icon: <FaDatabase />,
-      name: "sql",
-    },
-    {
-      icon: <SiApachespark />,
-      name: "spark",
-    },
-    {
-      icon: <SiScikitlearn />,
-      name: "scikit-learn",
-    },
-    {
-      icon: <SiPytorch />,
-      name: "pytorch",
-    },
-    {
-      icon: <SiOpencv />,
-      name: "opencv",
-    },
-    {
-      icon: <SiTensorflow />,
-      name: "tensorflow",
-    },
-    {
-      icon: <SiKeras />,
-      name: "keras",
-    },
-    {
-      icon: <FaGithub />,
-      name: "github",
-    },
-    {
-      icon: <FaHtml5 />,
-      name: "html 5",
-    },
-    {
-      icon: <SiTailwindcss />,
-      name: "tailwind.css",
-    },
-    {
-      icon: <SiSpringboot />,
-      name: "spring boot",
-    },
-    {
-      icon: <SiFlask />,
-      name: "flask",
-    },
-    {
-      icon: <SiNextdotjs />,
-      name: "next.js",
-    },
-    {
-      icon: <FaNodeJs />,
-      name: "node.js",
-    },
-    {
-      icon: <SiMongodb />,
-      name: "mongodb",
-    },
-    {
-      icon: <FaFigma />,
-      name: "figma",
-    },
-  ],
-};
-
+  Award,
+  Briefcase,
+  Code2,
+  ExternalLink,
+  GraduationCap,
+  MapPin,
+  Search,
+} from "lucide-react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import InkDivider from "@/components/InkDivider";
+import SealStamp from "@/components/SealStamp";
 import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
-import { ScrollArea } from "@/components/ui/scroll-area";
-import { motion } from "framer-motion";
-import Footer from "@/components/Footer";
-import { useState, useEffect } from "react";
-import { Typewriter } from "react-simple-typewriter";
+  ABOUT,
+  EDUCATION,
+  EXPERIENCE,
+  RECOGNITION,
+  SITE,
+  SKILL_GROUPS,
+} from "@/lib/data";
 
-// Pellentesque habitant morbi tristique senectus et netus et malesuada fames ac turpis egestas. Proin pharetra nonummy pede. Mauris et orci.
+const TAB_ITEMS = [
+  { value: "experience", label: "Experience", icon: Briefcase },
+  { value: "skills", label: "Skills & Stack", icon: Code2 },
+  { value: "education", label: "Education", icon: GraduationCap },
+  { value: "about", label: "About & Info", icon: Search },
+];
 
-const Resume = () => {
-  const [educationHoveredIndex, setEducationHoveredIndex] = useState(null);
-  const [showContentAbout, setShowContentAbout] = useState(false);
-  var value = "experience"; // default value
+export default function ResumePage() {
+  const [activeTab, setActiveTab] = useState("experience");
 
-  const handler = {
-    onClickTabsTrigger: (e) => {
-      const target = e.target;
-      value = target.id.split("-")[3] ? target.id.split("-")[3] : value;
-      if (!value) return;
-      setShowContentAbout(false); // reset
-      if (value === "about") {
-        const fadeoutTimeout = setTimeout(() => {
-          const commandElement = document.getElementById("about-me-command");
-          if (commandElement) {
-            commandElement.classList.add("animate-fade-out");
-          }
-        }, 1500);
-
-        const timeout = setTimeout(() => {
-          setShowContentAbout(true); // show after typing done
-        }, 2000); // adjust to match typing speed
-
-        return () => {
-          clearTimeout(fadeoutTimeout);
-          clearTimeout(timeout);
-        };
-      }
-    },
-  };
-  const highlight = (children) => (
-    <span className="text-blue-light [text-shadow:_2px_2px_1px_blue]">
-      {children}
-    </span>
-  );
-  const descStyle =
-    "font-gummy text-base max-w-[800px] text-white/80 mx-auto lg:mx-0 tracking-wider";
   return (
-    <>
-      <motion.div
-        initial={{ opacity: 0 }}
-        animate={{
-          opacity: 1,
-          transition: { delay: 1.25, duration: 0.35, ease: "easeIn" },
-        }}
-        className="min-h-[80vh] flex items-center justify-center py-12 lg:py-0"
-      >
-        <div className="container mx-auto">
-          <Tabs
-            defaultValue="experience"
-            className="flex flex-col lg:flex-row gap-[60px]"
-          >
-            <TabsList
-              className="flex flex-col w-full max-w-[380px] mx-auto lg:mx-0 gap-6 uppercase select-none"
-              onClick={handler.onClickTabsTrigger}
+    <div className="container mx-auto py-12 lg:py-16 space-y-12">
+      {/* Header */}
+      <header className="flex flex-col md:flex-row md:items-end justify-between gap-6">
+        <div className="space-y-4 max-w-2xl">
+          <p className="font-mono text-xs uppercase tracking-[0.22em] text-seal">
+            Background &amp; Capabilities
+          </p>
+          <h1 className="section-title font-display font-bold text-ink">
+            Resume &amp; <span className="italic text-seal">track record</span>
+          </h1>
+          <p className="text-base text-ink-muted max-w-[60ch]">
+            Remote engineering, code evaluation, internal tools, and full-stack
+            builds. For my ML research &amp; full-time MLE single-page CV, visit{" "}
+            <a
+              href={SITE.mlePortfolioUrl}
+              target="_blank"
+              rel="noreferrer noopener"
+              className="text-seal font-medium underline underline-offset-4 hover:text-seal-hover"
             >
-              <TabsTrigger value="experience">Experience</TabsTrigger>
-              <TabsTrigger value="education">Education</TabsTrigger>
-              <TabsTrigger value="skills">Skills</TabsTrigger>
-              <TabsTrigger value="about">About me</TabsTrigger>
-            </TabsList>
-
-            {/* content */}
-            <div className="min-h-[70vh] w-full text-xl font-script">
-              {/* exp */}
-              <TabsContent value="experience" className="w-full" id="exp">
-                <div className="flex flex-col gap-[30px] text-center lg:text-left font-script">
-                  <h3 className="text-5xl font-bold">
-                    {highlight("My")}&nbsp;{experience.title}
-                  </h3>
-                  <p className={descStyle}>{experience.desc}</p>
-                  <ScrollArea className="h-[400px]">
-                    <ul className="grid gird-cols-1 lg:grid-cols-2 gap-[30px]">
-                      {experience.items.map((item, index) => {
-                        return (
-                          <li
-                            key={index}
-                            className="bg-gradient-to-tr from-[#8b8baa66] from-50% to-[#20202599] h-[184px] py-6 px-10 rounded-xl flex flex-col justify-center items-center lg:items-start gap-1"
-                          >
-                            <span className="text-accent font-medium">
-                              {item.duration}
-                            </span>
-                            <h3 className="text-3xl max-w-[260px] min-h-[60px] text-center font-script [text-shadow:_2px_2px_1px_#0396FF] lg:text-left">
-                              {item.position}
-                            </h3>
-                            <div className="flex items-center gap-3">
-                              {/* dot */}
-                              <span className="w-[6px] h-[6px] rounded-full bg-accent"></span>
-                              <p className="text-white/60 font-caps">
-                                {item.company}
-                              </p>
-                            </div>
-                          </li>
-                        );
-                      })}
-                    </ul>
-                  </ScrollArea>
-                </div>
-              </TabsContent>
-              {/* education */}
-              <TabsContent value="education" className="w-full" id="edu">
-                <div className="flex flex-col gap-[30px] text-center lg:text-left">
-                  <h3 className="text-5xl font-bold">
-                    {highlight("My")}&nbsp;{education.title}
-                  </h3>
-                  <p className={descStyle}>{education.desc}</p>
-                  <ScrollArea className="h-[400px]">
-                    <ul className="grid gird-cols-1 lg:grid-cols-2 gap-[30px]">
-                      {education.items.map((item, index) => {
-                        const isHovered = educationHoveredIndex === index;
-                        return (
-                          <li
-                            key={index}
-                            onMouseEnter={() => setEducationHoveredIndex(index)}
-                            onMouseLeave={() => setEducationHoveredIndex(null)}
-                          >
-                            {/* tooltip */}
-                            <TooltipProvider delayDuration={100}>
-                              <Tooltip>
-                                <TooltipTrigger className="w-full bg-gradient-to-tr from-[#8b8baa66] from-50% to-[#20202599] h-[184px] py-6 px-10 rounded-xl flex flex-col justify-center items-center lg:items-start gap-1 group transition-all duration-300">
-                                  <span className="text-accent font-medium select-none">
-                                    {item.duration}
-                                  </span>
-                                  <h3 className="text-3xl max-w-[260px] min-h-[60px] text-center font-script [text-shadow:_2px_2px_1px_#0396FF] lg:text-left select-all">
-                                    {item.degree}
-                                  </h3>
-                                  <div className="flex items-center gap-3 min-h-[28px]">
-                                    {/* dot */}
-                                    <span className="w-[6px] h-[6px] rounded-full bg-accent"></span>
-                                    <p className="text-white/60 font-caps group-hover:text-accent/68">
-                                      <span className="group-hover:max-w-[90%] bottom-0 left-0 group-hover:w-full select-none">
-                                        {isHovered && item.courseHighlights ? (
-                                          <Typewriter
-                                            words={item.courseHighlights}
-                                            typeSpeed={40}
-                                            deleteSpeed={15}
-                                            delaySpeed={800}
-                                            loop={false}
-                                          />
-                                        ) : (
-                                          item.institution
-                                        )}
-                                        {/* {item.institution} */}
-                                      </span>
-                                    </p>
-                                  </div>
-                                </TooltipTrigger>
-                                <TooltipContent
-                                  className="font-medium text-sm"
-                                  color="accent"
-                                  side="bottom"
-                                >
-                                  <p className="capitalize text-xl [text-shadow:_1px_1px_1px_#0396FF88] font-caps">
-                                    {item.degreeTitle}
-                                  </p>
-                                </TooltipContent>
-                              </Tooltip>
-                            </TooltipProvider>
-                          </li>
-                        );
-                      })}
-                    </ul>
-                  </ScrollArea>
-                </div>
-              </TabsContent>
-              {/* skills */}
-              <TabsContent value="skills" className="w-full h-full" id="skills">
-                <div className="flex flex-col gap-[30px]">
-                  <div className="flex flex-col gap-[30px] text-center lg:text-left">
-                    <h3 className="text-5xl font-bold">
-                      {highlight("My")}&nbsp;{skills.title}
-                    </h3>
-                    <p className={descStyle}>{skills.desc}</p>
-                    <ScrollArea className="h-[400px]">
-                      <ul className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:gap-[30px] gap-[20px]">
-                        {skills.skillList.map((skill, index) => {
-                          return (
-                            <li key={index} className="">
-                              <TooltipProvider delayDuration={100}>
-                                <Tooltip>
-                                  <TooltipTrigger className="w-full h-[150px] bg-gradient-to-tr from-[#8b8baa66] from-25% to-[#23232999] py-6 px-10 rounded-xl flex justify-center items-center group hover:inset-shadow-sm inset-shadow-accent/40 hover:ring ring-blue-light/25">
-                                    <div className="text-6xl group-hover:text-[80px] group-hover:text-accent transition-all duration-500 ">
-                                      {skill.icon}
-                                    </div>
-                                  </TooltipTrigger>
-                                  <TooltipContent
-                                    className="font-medium text-sm"
-                                    color="accent"
-                                  >
-                                    <p className="capitalize text-2xl [text-shadow:_1px_1px_1px_#0396FF88] font-script">
-                                      {skill.name}
-                                    </p>
-                                  </TooltipContent>
-                                </Tooltip>
-                              </TooltipProvider>
-                            </li>
-                          );
-                        })}
-                      </ul>
-                    </ScrollArea>
-                  </div>
-                </div>
-              </TabsContent>
-              {/* about me */}
-              <TabsContent
-                value="about"
-                className="w-full text-center xl:text-left"
-                id="about"
-              >
-                <div className="flex flex-col gap-[30px] overflow-hidden">
-                  <h3 className="text-5xl font-bold">
-                    {about.title}&nbsp;{highlight("me")}
-                  </h3>
-                  <p className={descStyle}>{about.desc}</p>
-                  <div className="relative">
-                    {/* display normal by ul */}
-                    {showContentAbout && (
-                      <ul className="grid gird-cols-1 lg:grid-cols-2 gap-y-6 max-w-[820px] mx-auto lg:mx-0">
-                        {about.info.map((item, index) => {
-                          return (
-                            <li
-                              key={index}
-                              className="flex items-center justify-center xl:justify-start gap-3"
-                            >
-                              <span className="text-white/60">
-                                {item.fieldName}
-                              </span>
-                              <span className="w-[3px] h-[3px] rounded-full bg-accent/60"></span>
-                              <span className="text-3xl font-valentine font-bold [text-shadow:_2px_2px_1px_#00ff9999]">
-                                {item.fieldValue}
-                              </span>
-                            </li>
-                          );
-                        })}
-                      </ul>
-                    )}
-                    {/*  */}
-                    {showContentAbout || (
-                      <div
-                        className="bg-black/60 p-6 rounded-xl text-white/80 shadow-md w-full text-left font-pixel"
-                        id="about-me-command"
-                      >
-                        <div className="text-xl flex items-center gap-2">
-                          <span className="text-red text-xl">$ </span>
-                          <Typewriter
-                            words={["cat about_paul"]}
-                            typeSpeed={60}
-                            delaySpeed={1000}
-                          />
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                </div>
-              </TabsContent>
-            </div>
-          </Tabs>
+              nmphux.github.io/nmphux
+            </a>
+            .
+          </p>
         </div>
-      </motion.div>
-      <Footer white={true} />
-    </>
-  );
-};
 
-export default Resume;
+        <div className="flex items-center gap-3 shrink-0">
+          <SealStamp label={SITE.initials} size="md" className="text-sm font-mono" />
+          <div className="text-xs leading-snug">
+            <p className="font-semibold text-ink">{SITE.fullName}</p>
+            <p className="text-ink-muted font-mono">{SITE.shortLocation}</p>
+          </div>
+        </div>
+      </header>
+
+      <InkDivider />
+
+      <Tabs
+        value={activeTab}
+        onValueChange={setActiveTab}
+        className="flex flex-col lg:flex-row gap-8 lg:gap-12"
+      >
+        {/* Sidebar tabs */}
+        <TabsList
+          aria-label="Resume sections"
+          className="flex flex-row lg:flex-col w-full lg:w-[240px] shrink-0 gap-2"
+        >
+          {TAB_ITEMS.map(({ value, label, icon: Icon }) => (
+            <TabsTrigger key={value} value={value} className="gap-2.5">
+              <Icon className="h-4 w-4 shrink-0" />
+              <span>{label}</span>
+            </TabsTrigger>
+          ))}
+        </TabsList>
+
+        {/* Animated content area */}
+        <div className="flex-1 min-w-0">
+          <AnimatePresence mode="wait" initial={false}>
+            <motion.div
+              key={activeTab}
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -4 }}
+              transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+            >
+              <TabsContent value="experience" className="mt-0 space-y-6">
+                <div className="space-y-1.5">
+                  <h2 className="font-display text-3xl font-bold text-ink">
+                    Experience
+                  </h2>
+                  <p className="text-sm sm:text-base text-ink-muted max-w-[65ch]">
+                    Hands-on remote roles spanning code evaluation, GenAI
+                    prototyping, internal tool engineering, and mentoring.
+                  </p>
+                </div>
+
+                <div className="space-y-4">
+                  {EXPERIENCE.map((item) => (
+                    <article
+                      key={`${item.company}-${item.position}`}
+                      className="editorial-card rounded-2xl p-6 sm:p-7 space-y-3"
+                    >
+                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                        <span className="font-mono text-xs font-medium text-seal">
+                          {item.duration}
+                        </span>
+                        <span className="inline-flex items-center gap-1.5 font-mono text-xs text-ink-subtle">
+                          <MapPin className="h-3.5 w-3.5" />
+                          {item.location}
+                        </span>
+                      </div>
+
+                      <div>
+                        <h3 className="font-display text-2xl font-bold text-ink">
+                          {item.position}
+                        </h3>
+                        <p className="text-sm font-medium text-jade mt-0.5">
+                          {item.company}
+                        </p>
+                      </div>
+
+                      <p className="text-sm sm:text-base text-ink-muted leading-relaxed">
+                        {item.summary}
+                      </p>
+
+                      <div className="flex flex-wrap gap-1.5 pt-2">
+                        {item.tags.map((tag) => (
+                          <span
+                            key={tag}
+                            className="font-mono text-[11px] px-2.5 py-0.5 rounded-full bg-canvas border border-line text-ink-muted"
+                          >
+                            {tag}
+                          </span>
+                        ))}
+                      </div>
+                    </article>
+                  ))}
+                </div>
+              </TabsContent>
+
+              <TabsContent value="skills" className="mt-0 space-y-6">
+                <div className="space-y-1.5">
+                  <h2 className="font-display text-3xl font-bold text-ink">
+                    Technical Stack
+                  </h2>
+                  <p className="text-sm sm:text-base text-ink-muted max-w-[65ch]">
+                    Grouped by how I deliver client and remote engineering work —
+                    clean, readable, and easy to hand over.
+                  </p>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                  {SKILL_GROUPS.map((group) => (
+                    <div
+                      key={group.category}
+                      className="editorial-card rounded-2xl p-6 space-y-4"
+                    >
+                      <h3 className="font-display text-xl font-bold text-ink">
+                        {group.category}
+                      </h3>
+                      <div className="flex flex-wrap gap-2">
+                        {group.items.map((skill) => (
+                          <span
+                            key={skill}
+                            className="font-mono text-xs px-3 py-1.5 rounded-lg bg-canvas border border-line text-ink hover:border-seal hover:text-seal transition-colors"
+                          >
+                            {skill}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </TabsContent>
+
+              <TabsContent value="education" className="mt-0 space-y-6">
+                <div className="space-y-1.5">
+                  <h2 className="font-display text-3xl font-bold text-ink">
+                    Education &amp; Recognition
+                  </h2>
+                  <p className="text-sm sm:text-base text-ink-muted max-w-[65ch]">
+                    Strong CS fundamentals from Ton Duc Thang University paired
+                    with algorithmic competitions and applied engineering courses.
+                  </p>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                  {EDUCATION.map((edu) => (
+                    <article
+                      key={edu.degree}
+                      className="editorial-card rounded-2xl p-6 space-y-3"
+                    >
+                      <div className="flex items-center justify-between gap-2 font-mono text-xs">
+                        <span className="text-seal">{edu.duration}</span>
+                        <span className="text-jade font-semibold">
+                          {edu.detail}
+                        </span>
+                      </div>
+                      <div>
+                        <h3 className="font-display text-2xl font-bold text-ink">
+                          {edu.degree}
+                        </h3>
+                        <p className="text-sm font-medium text-ink-muted mt-0.5">
+                          {edu.institution} · {edu.location}
+                        </p>
+                      </div>
+                      <ul className="space-y-1.5 pt-2 border-t border-line text-xs text-ink-muted">
+                        {edu.courseHighlights.map((course) => (
+                          <li key={course}>• {course}</li>
+                        ))}
+                      </ul>
+                    </article>
+                  ))}
+                </div>
+
+                <div className="editorial-card rounded-2xl p-6 space-y-3">
+                  <div className="flex items-center gap-2 font-mono text-xs uppercase tracking-[0.18em] text-gold">
+                    <Award className="h-4 w-4" />
+                    <span>Recognition &amp; Competitions</span>
+                  </div>
+                  <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-sm text-ink">
+                    {RECOGNITION.map((rec) => (
+                      <li key={rec} className="flex items-start gap-2">
+                        <span className="text-seal mt-0.5">▪</span>
+                        <span>{rec}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              </TabsContent>
+
+              <TabsContent value="about" className="mt-0 space-y-6">
+                <div className="space-y-2">
+                  <h2 className="font-display text-3xl font-bold text-ink">
+                    {ABOUT.headline}
+                  </h2>
+                  <p className="text-sm sm:text-base text-ink-muted leading-relaxed max-w-[65ch]">
+                    {ABOUT.summary}
+                  </p>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  {ABOUT.facts.map((fact) => (
+                    <div
+                      key={fact.label}
+                      className="editorial-card rounded-xl p-5 space-y-1"
+                    >
+                      <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-ink-subtle">
+                        {fact.label}
+                      </p>
+                      {fact.href ? (
+                        <a
+                          href={fact.href}
+                          target="_blank"
+                          rel="noreferrer noopener"
+                          className="inline-flex items-center gap-1.5 text-sm font-semibold text-seal hover:text-seal-hover"
+                        >
+                          <span>{fact.value}</span>
+                          <ExternalLink className="h-3.5 w-3.5" />
+                        </a>
+                      ) : (
+                        <p className="text-sm font-semibold text-ink">
+                          {fact.value}
+                        </p>
+                      )}
+                    </div>
+                  ))}
+                </div>
+
+                <p className="text-sm text-ink-muted pt-2">
+                  Ready to collaborate?{" "}
+                  <Link
+                    href="/contact"
+                    className="text-seal font-semibold underline underline-offset-4 hover:text-seal-hover"
+                  >
+                    Send a quick project brief →
+                  </Link>
+                </p>
+              </TabsContent>
+            </motion.div>
+          </AnimatePresence>
+        </div>
+      </Tabs>
+    </div>
+  );
+}

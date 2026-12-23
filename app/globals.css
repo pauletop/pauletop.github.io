@@ -5,86 +5,254 @@
 
 @custom-variant dark (&:is(.dark *));
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-space-mono);
-  --color-chart-5: var(--chart-5);
-  --color-chart-4: var(--chart-4);
-  --color-chart-3: var(--chart-3);
-  --color-chart-2: var(--chart-2);
-  --color-chart-1: var(--chart-1);
+@layer theme {
+  :root {
+    color-scheme: light;
+    /* Washi Paper — Warm Editorial Light Theme */
+    --canvas: #f4eee1;
+    --surface: #faf6ec;
+    --surface-elevated: #fffdf7;
+    --ink: #1c1917;
+    --ink-muted: #57534e;
+    --ink-subtle: #78716c;
+    --line: rgba(28, 25, 23, 0.12);
+    --line-strong: rgba(28, 25, 23, 0.24);
+    --seal: #b9382c;
+    --seal-hover: #962b21;
+    --seal-soft: rgba(185, 56, 44, 0.1);
+    --jade: #285c47;
+    --jade-soft: rgba(40, 92, 71, 0.1);
+    --gold: #9a6b24;
+    --paper-overlay: rgba(244, 238, 225, 0.84);
+    --paper-bg-url: url("/assets/style/bg_footer.jpg");
+    --shadow-soft: 0 10px 30px -12px rgba(28, 25, 23, 0.12);
+    --shadow-card: 0 2px 10px -2px rgba(28, 25, 23, 0.06), 0 12px 32px -16px rgba(28, 25, 23, 0.12);
+  }
+
+  .dark {
+    color-scheme: dark;
+    /* Sumi Ink — Deep Charcoal Editorial Dark Theme */
+    --canvas: #141417;
+    --surface: #1c1c21;
+    --surface-elevated: #24242b;
+    --ink: #f3ede0;
+    --ink-muted: #bfb7a7;
+    --ink-subtle: #968f80;
+    --line: rgba(243, 237, 224, 0.12);
+    --line-strong: rgba(243, 237, 224, 0.24);
+    --seal: #e05b4d;
+    --seal-hover: #ea766a;
+    --seal-soft: rgba(224, 91, 77, 0.16);
+    --jade: #6eb898;
+    --jade-soft: rgba(110, 184, 152, 0.14);
+    --gold: #d9a959;
+    --paper-overlay: rgba(20, 20, 23, 0.82);
+    --paper-bg-url: url("/assets/style/bg_body.jpg");
+    --shadow-soft: 0 12px 36px -14px rgba(0, 0, 0, 0.5);
+    --shadow-card: 0 2px 12px -2px rgba(0, 0, 0, 0.35), 0 16px 40px -20px rgba(0, 0, 0, 0.6);
+  }
 }
 
 @layer base {
+  html {
+    scroll-behavior: smooth;
+    background-color: var(--canvas);
+    color: var(--ink);
+  }
+
   body {
-    @apply font-title leading-loose;
-  }
-  .h1 {
-    @apply text-[48px] lg:text-[80px] leading-[1.1];
-  }
-  .h2 {
-    @apply text-[36px] lg:text-[48px] leading-[1.1];
-  }
-  .h3 {
-    @apply text-[22px] lg:text-[36px] leading-[1.1];
+    font-family: var(--font-be-vietnam), system-ui, sans-serif;
+    background-color: var(--canvas);
+    color: var(--ink);
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    overflow-x: clip;
   }
 
-  .text-soutline {
-    -webkit-text-stroke: 1px var(--color-white);
-    &:hover {
-      @media (hover: hover) {
-        -webkit-text-stroke: 1px #00ff99;
-      }
-    }
-    /* group hover */
-    @media (hover: hover) {
-      .group:hover & {
-        -webkit-text-stroke: 1px #00ff99;
-      }
-    }
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: var(--font-playfair), Georgia, serif;
+    text-wrap: balance;
+    letter-spacing: -0.015em;
   }
 
-  .marquee-container:hover .marquee-content {
-    animation-play-state: paused;
+  p {
+    text-wrap: pretty;
   }
 
-  @keyframes marquee {
-    0% {
-      transform: translateX(100%);
-    }
-    100% {
-      transform: translateX(-200%);
-    }
+  ::selection {
+    background-color: var(--seal);
+    color: #fffdf7;
   }
 
-  .animate-marquee {
-    animation: marquee 20s linear infinite;
+  :focus-visible {
+    outline: 2px solid var(--seal);
+    outline-offset: 2px;
   }
 
-  @keyframes fade-out {
-    0% {
-      opacity: 1;
+  /* Respect user motion preferences for anchor scroll */
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
     }
-    100% {
-      opacity: 0;
-    }
+  }
+}
+
+@layer components {
+  /* Unified Washi / Sumi paper backdrop across ALL routes */
+  .paper-canvas {
+    position: relative;
+    min-height: 100dvh;
+    background-color: var(--canvas);
+    background-image:
+      linear-gradient(var(--paper-overlay), var(--paper-overlay)),
+      var(--paper-bg-url);
+    background-size: cover;
+    background-position: center top;
+    background-attachment: scroll;
+    transition: background-color 280ms ease, color 280ms ease;
   }
 
-  @keyframes fade-in {
-    0% {
-      opacity: 0;
-    }
-    100% {
-      opacity: 1;
-    }
+  /* Subtle floating ink-wash blossom branch in hero */
+  .blossom-wash {
+    opacity: 0.34;
+    mix-blend-mode: multiply;
+    pointer-events: none;
+    user-select: none;
   }
 
-  .animate-fade-out {
-    animation: fade-out 0.5s ease-in-out forwards;
+  .dark .blossom-wash {
+    opacity: 0.14;
+    filter: invert(1) sepia(0.2);
+    mix-blend-mode: screen;
   }
-  .animate-fade-in {
-    animation: fade-in 1s ease-in-out forward;
+
+  /* Vermilion calligraphic ring framing the portrait */
+  .brush-ring-tint {
+    filter: sepia(0.35) saturate(1.15) hue-rotate(-6deg) brightness(0.92);
+  }
+
+  .dark .brush-ring-tint {
+    filter: sepia(0.15) saturate(1.05) brightness(1.18);
+  }
+
+  /* Dry-brush ink frame tinting for project showcase */
+  .ink-frame-tint {
+    opacity: 0.28;
+    filter: contrast(1.2);
+  }
+
+  .dark .ink-frame-tint {
+    opacity: 0.22;
+    filter: invert(1) brightness(0.9);
+  }
+
+  /* Horizontal dry-brush divider mask */
+  .ink-divider {
+    height: 5px;
+    width: 100%;
+    background-color: var(--line-strong);
+    mask-image: url("/assets/style/stick-menu.png");
+    mask-size: 100% 100%;
+    mask-repeat: no-repeat;
+    -webkit-mask-image: url("/assets/style/stick-menu.png");
+    -webkit-mask-size: 100% 100%;
+    -webkit-mask-repeat: no-repeat;
+  }
+
+  /* Fluid editorial heading scale (max <= 2.5x min for WCAG zoom) */
+  .hero-title {
+    font-size: clamp(2.4rem, 1.4rem + 3.2vw, 4.75rem);
+    line-height: 1.06;
+  }
+
+  .section-title {
+    font-size: clamp(2rem, 1.35rem + 1.8vw, 3.25rem);
+    line-height: 1.12;
+  }
+
+  /* Hanko square vermilion seal stamp */
+  .hanko-seal {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: 2px solid var(--seal);
+    color: var(--seal);
+    border-radius: 4px;
+    line-height: 1;
+    font-family: var(--font-playfair), Georgia, serif;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--seal) 25%, transparent);
+    transition: transform 200ms ease, background-color 200ms ease, color 200ms ease;
+  }
+
+  /* Editorial card surface */
+  .editorial-card {
+    background-color: var(--surface);
+    border: 1px solid var(--line);
+    box-shadow: var(--shadow-card);
+    transition: border-color 220ms ease, transform 220ms ease, background-color 220ms ease;
+  }
+
+  .editorial-card:hover {
+    border-color: var(--line-strong);
+  }
+
+  /* Outlined editorial index numeral */
+  .outline-num {
+    color: transparent;
+    -webkit-text-stroke: 1.2px var(--line-strong);
+    font-family: var(--font-playfair), Georgia, serif;
+    transition: -webkit-text-stroke-color 220ms ease, color 220ms ease;
+  }
+
+  .group:hover .outline-num {
+    -webkit-text-stroke-color: var(--seal);
+    color: var(--seal-soft);
+  }
+
+  /* Non-intrusive form validation styling (only after user interaction) */
+  .form-field:user-invalid {
+    border-color: var(--seal);
+  }
+
+  .form-field:user-invalid:focus-visible {
+    outline-color: var(--seal);
+  }
+
+  /* Subtle ambient spin for the hero ring — strictly opt-in for motion preference */
+  @media (prefers-reduced-motion: no-preference) {
+    .animate-ring-slow {
+      animation: ring-drift 42s linear infinite;
+    }
+
+    .animate-pulse-soft {
+      animation: pulse-soft 2.6s ease-in-out infinite;
+    }
+  }
+}
+
+@keyframes ring-drift {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes pulse-soft {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.45;
+    transform: scale(0.92);
   }
 }

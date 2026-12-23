@@ -1,20 +1,52 @@
-import { cn } from "@/lib/utils";
-const Footer = ({ white, className }) => {
-  const color = `${white ? "text-white" : "text-prim"}/80`;
-  return (
-    <section className={cn(color, className)}>
-      <footer className="text-center lg:text-left font-caps py-1 lg:mt-8 cursor-default select-none container">
-        <p className="text-sm">
-          <span className="text-xl">&copy;</span> 2025 Paul. All rights reserved
-          <span className="text-accent/90 text-xl"> | </span>
-          <span className="text-red/80 font-script">
-            Referenced @cristianmihai01&nbsp;
-            <span className="text-accent-hover/60">Luke</span> design
-          </span>
-        </p>
-      </footer>
-    </section>
-  );
-};
+import Link from "next/link";
+import { ArrowUpRight } from "lucide-react";
+import { SITE } from "@/lib/data";
 
-export default Footer;
+export default function Footer() {
+  return (
+    <footer className="mt-auto border-t border-line bg-canvas/60">
+      <div className="container mx-auto py-8 flex flex-col md:flex-row items-center justify-between gap-4 text-xs text-ink-muted">
+        <div className="flex items-center gap-3 text-center md:text-left">
+          <span className="font-mono text-ink font-medium">
+            © {new Date().getFullYear()} {SITE.fullName}
+          </span>
+          <span className="text-line-strong" aria-hidden="true">
+            ·
+          </span>
+          <span>{SITE.shortLocation}</span>
+        </div>
+
+        <div className="flex flex-wrap items-center justify-center gap-5">
+          <a
+            href={SITE.mlePortfolioUrl}
+            target="_blank"
+            rel="noreferrer noopener"
+            className="inline-flex items-center gap-1 hover:text-seal transition-colors font-medium"
+          >
+            <span>MLE / Research Profile</span>
+            <ArrowUpRight className="h-3.5 w-3.5" />
+          </a>
+          <a
+            href={SITE.socials[0].href}
+            target="_blank"
+            rel="noreferrer noopener"
+            className="hover:text-seal transition-colors"
+          >
+            GitHub
+          </a>
+          <a
+            href={SITE.socials[1].href}
+            target="_blank"
+            rel="noreferrer noopener"
+            className="hover:text-seal transition-colors"
+          >
+            LinkedIn
+          </a>
+          <Link href="/contact" className="hover:text-seal transition-colors">
+            Contact
+          </Link>
+        </div>
+      </div>
+    </footer>
+  );
+}

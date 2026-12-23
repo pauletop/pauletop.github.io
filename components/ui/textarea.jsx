@@ -1,5 +1,4 @@
 import * as React from "react";
-
 import { cn } from "@/lib/utils";
 
 function Textarea({ className, ...props }) {
@@ -7,7 +6,7 @@ function Textarea({ className, ...props }) {
     <textarea
       data-slot="textarea"
       className={cn(
-        "flex min-h-[80px] w-full rounded-md border border-white/10 bg-prim/80 px-4 py-3 placeholder:text-white/60 focus-visible:outline-none shadow-xs transition-[color,box-shadow] outline-none focus-visible:ring-1 focus-visible:ring-accent focus-visible:ring-offset-0 disabled:cursor-not-allowed disabled:opacity-50 hover:shadow-accent/20",
+        "form-field flex min-h-[140px] w-full rounded-lg border border-line-strong bg-surface-elevated px-4 py-3 text-base text-ink placeholder:text-ink-subtle transition-colors duration-150 focus-visible:border-seal focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-seal/40 disabled:cursor-not-allowed disabled:opacity-50 resize-y",
         className
       )}
       {...props}

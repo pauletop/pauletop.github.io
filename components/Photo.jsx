@@ -1,84 +1,75 @@
 "use client";
 
-import { motion } from "framer-motion";
 import Image from "next/image";
-const Photo = () => {
+import { motion } from "framer-motion";
+import { SITE } from "@/lib/data";
+
+export default function Photo() {
   return (
-    <div className="w-full h-full">
-      {/* circle */}
-      <motion.div
-        initial={{ opacity: 0 }}
-        animate={{
-          opacity: 1,
-          transition: { delay: 2, duration: 0.36, ease: "easeInOut" },
-        }}
-        className="flex justify-center items-center"
+    <div className="relative flex items-center justify-center w-[280px] h-[280px] sm:w-[340px] sm:h-[340px] lg:w-[380px] lg:h-[380px] mx-auto select-none">
+      {/* Subtle outer dashed orbital stroke (compositor transform only) */}
+      <svg
+        aria-hidden="true"
+        viewBox="0 0 400 400"
+        fill="none"
+        className="absolute inset-0 w-full h-full text-line-strong animate-ring-slow pointer-events-none"
       >
-        {/* images */}
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{
-            opacity: 1,
-            transition: { delay: 1, duration: 0.36, ease: "easeIn" },
-          }}
-          className="w-[286px] h-[286px] lg:w-[369px] lg:h-[369px] absolute z-0"
-        >
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{
-              opacity: 1,
-              transition: { delay: 2, duration: 0.5, ease: "easeIn" },
-            }}
-          >
-            <Image
-              src="/assets/style/frame-elip.png"
-              priority
-              quality={100}
-              fill
-              alt="Home page frame"
-              className="object-fit z-1 filter hue-rotate-110 brightness-120 contrast-65 saturate-300"
-            />
-          </motion.div>
-          <Image
-            src="/assets/photo1.jpg"
-            quality={100}
-            fill
-            alt=""
-            className="object-cover object-center rounded-full w-[99%!important] z-0 mix-blend-multiply"
-          />
-        </motion.div>
-        {/* circle */}
-        <motion.svg
-          className="w-[300px] lg:w-[400px] h-[300px] lg:h-[400px] z-1"
-          fill="transparent"
-          viewBox="0 0 412 412"
-          xlmns="http://www.w3.org/2000/svg"
-        >
-          <motion.circle
-            cx="206"
-            cy="206"
-            r="204"
-            stroke="#EA5455"
-            strokeWidth="3"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            initial={{ strokeDasharray: "24 10 36 0" }}
-            animate={{
-              strokeDasharray: ["15 120 25 25", "16 25 92 72", "4 250 22 22"],
-              rotate: [120, 360],
-              transition: {
-                delay: 0.5,
-                duration: 18,
-                repeat: Infinity,
-                repeatType: "reverse",
-                ease: "easeInOut",
-              },
-            }}
-          />
-        </motion.svg>
+        <circle
+          cx="200"
+          cy="200"
+          r="192"
+          stroke="currentColor"
+          strokeWidth="1.25"
+          strokeDasharray="6 10 28 10"
+        />
+      </svg>
+
+      {/* Authentic vermilion brush ring reshaped into a circle to hug the portrait */}
+      <motion.div
+        aria-hidden="true"
+        initial={{ opacity: 0, scale: 0.94 }}
+        animate={{ opacity: 1, scale: 1 }}
+        transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
+        className="absolute inset-[7.5%] pointer-events-none z-10"
+      >
+        <Image
+          src="/assets/style/frame-elip.png"
+          alt=""
+          fill
+          priority
+          sizes="(max-width: 640px) 240px, (max-width: 1024px) 290px, 325px"
+          className="object-fill brush-ring-tint"
+        />
       </motion.div>
+
+      {/* Portrait crop */}
+      <motion.div
+        initial={{ opacity: 0, scale: 0.96 }}
+        animate={{ opacity: 1, scale: 1 }}
+        transition={{ duration: 0.45, delay: 0.08, ease: [0.22, 1, 0.36, 1] }}
+        className="relative w-[78%] h-[78%] rounded-full overflow-hidden border border-line bg-surface shadow-[var(--shadow-soft)]"
+      >
+        <Image
+          src="/assets/photo2.jpg"
+          alt={`Portrait of ${SITE.fullName}`}
+          fill
+          priority
+          sizes="(max-width: 640px) 220px, (max-width: 1024px) 265px, 296px"
+          className="object-cover object-[50%_22%]"
+        />
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 bg-gradient-to-t from-ink/20 via-transparent to-transparent"
+        />
+      </motion.div>
+
+      {/* Small vermilion studio badge anchored bottom-right */}
+      <div className="hidden sm:flex items-center gap-2 absolute -bottom-1 -right-2 z-20 rounded-full border border-line bg-surface-elevated/95 backdrop-blur-sm px-3.5 py-1.5 shadow-sm">
+        <span className="h-2 w-2 rounded-full bg-jade animate-pulse-soft" />
+        <span className="font-mono text-[11px] font-medium text-ink">
+          GMT+7 · Remote Ready
+        </span>
+      </div>
     </div>
   );
-};
-
-export default Photo;
+}

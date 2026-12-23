@@ -1,29 +1,31 @@
-import Link from "next/link";
+import { FaGithub, FaLinkedinIn, FaFeatherAlt } from "react-icons/fa";
+import { SITE } from "@/lib/data";
 
-import {
-  FaGithub,
-  FaFacebook,
-  FaLinkedinIn,
-  FaWordpress,
-} from "react-icons/fa";
+const ICON_MAP = {
+  github: FaGithub,
+  linkedin: FaLinkedinIn,
+  blog: FaFeatherAlt,
+};
 
-const socials = [
-  { icon: <FaGithub />, path: "https://github.com/pauletop/pauletop" },
-  { icon: <FaLinkedinIn />, path: "https://www.linkedin.com/in/nmphu/" },
-  { icon: <FaWordpress />, path: "https://phunguyenmin.wordpress.com/" },
-];
-const Social = ({ containerStyles, iconStyles }) => {
+export default function Social({ className = "" }) {
   return (
-    <div className={containerStyles}>
-      {socials.map((item, index) => {
+    <div className={`flex items-center gap-3 ${className}`}>
+      {SITE.socials.map((item) => {
+        const Icon = ICON_MAP[item.id] ?? FaGithub;
         return (
-          <Link key={index} href={item.path} className={iconStyles}>
-            {item.icon}
-          </Link>
+          <a
+            key={item.id}
+            href={item.href}
+            target="_blank"
+            rel="noreferrer noopener"
+            aria-label={item.label}
+            title={item.label}
+            className="h-10 w-10 rounded-full border border-line-strong bg-surface/80 flex items-center justify-center text-ink-muted hover:text-seal hover:border-seal hover:-translate-y-0.5 transition-all duration-200"
+          >
+            <Icon className="h-4 w-4" />
+          </a>
         );
       })}
     </div>
   );
-};
-
-export default Social;
+}

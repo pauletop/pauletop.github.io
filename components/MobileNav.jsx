@@ -1,76 +1,117 @@
 "use client";
 
+import Link from "next/link";
+import { useState } from "react";
+import { Menu, Moon, Sun } from "lucide-react";
 import {
   Sheet,
-  SheetTitle,
   SheetContent,
+  SheetTitle,
   SheetTrigger,
+  SheetClose,
 } from "@/components/ui/sheet";
-import Link from "next/link";
-import { CiMenuFries } from "react-icons/ci";
-import StickMenu from "@/components/StickMenu";
+import SealStamp from "./SealStamp";
+import InkDivider from "./InkDivider";
+import { useTheme } from "./ThemeProvider";
+import { SITE } from "@/lib/data";
 
-const MobileNav = ({ pathname, links, menuColor }) => {
-  const isHomePage = pathname === "/";
-  menuColor =
-    menuColor && ("text-inherit" || "text-accent hover:text-accent-hover");
+export default function MobileNav({ pathname, links }) {
+  const [open, setOpen] = useState(false);
+  const { theme, toggleTheme, mounted } = useTheme();
 
   return (
-    <Sheet>
-      <SheetTrigger className="flex items-center justify-center transition-all">
-        <CiMenuFries className={`text-[32px] cursor-pointer ${menuColor}`} />
-      </SheetTrigger>
-      <SheetContent className="flex flex-col">
-        <div className="mt-32 mb-16 text-center text-2xl">
-          <SheetTitle>
-            <Link href="/">
-              <h1 className="text-4xl font-semibold drop-shadow-sm group">
-                <span
-                  className={`${
-                    isHomePage &&
-                    "text-accent [text-shadow:_1px_1px_1px_#1C1C22]"
-                  } group-hover:text-accent-hover group-hover:[text-shadow:_1px_1px_1px_#1C1C22]`}
-                >
-                  Paul
-                </span>
-                <span
-                  className={`${
-                    isHomePage || "text-accent"
-                  } ml-1 text-2xl group-hover:opacity-30`}
-                >
-                  e
-                </span>
-              </h1>
-            </Link>
-          </SheetTitle>
-        </div>
-        <nav className="flex flex-col items-center justify-center gap-8">
-          <StickMenu />
-          {links.map((link, index) => {
-            return (
-              <Link
-                href={link.path}
-                key={index}
-                className={`${
-                  link.path === pathname &&
-                  "text-accent-hover border-b-2 border-accent-hover"
-                } text-xl capitalize hover:text-accent hover:border-accent transition-all drop-shadow`}
-              >
-                {link.name}
-              </Link>
-            );
-          })}
-          <StickMenu />
-        </nav>
-        <footer className="font-caps text-center mt-8 cursor-default select-none">
-          <p className="text-sm text-red-dark/80 font-bold">
-            <span className="text-xl">&copy;</span> 2025 Paul. All rights
-            reserved.
-          </p>
-        </footer>
-      </SheetContent>
-    </Sheet>
-  );
-};
+    <div className="flex items-center gap-2">
+      <button
+        type="button"
+        onClick={toggleTheme}
+        aria-label={`Switch to ${theme === "light" ? "dark Sumi Ink" : "light Washi Paper"} theme`}
+        className="h-10 w-10 rounded-full border border-line bg-surface/80 flex items-center justify-center text-ink-muted hover:text-seal hover:border-seal/50 transition-colors cursor-pointer"
+      >
+        {mounted && theme === "dark" ? (
+          <Sun className="h-4 w-4" />
+        ) : (
+          <Moon className="h-4 w-4" />
+        )}
+      </button>
 
-export default MobileNav;
+      <Sheet open={open} onOpenChange={setOpen}>
+        <SheetTrigger asChild>
+          <button
+            type="button"
+            aria-label="Open navigation menu"
+            className="h-10 w-10 rounded-full border border-line bg-surface/80 flex items-center justify-center text-ink hover:border-seal/50 transition-colors cursor-pointer"
+          >
+            <Menu className="h-5 w-5" />
+          </button>
+        </SheetTrigger>
+        <SheetContent
+          side="right"
+          className="bg-surface border-l border-line text-ink w-[82vw] max-w-xs flex flex-col p-6"
+        >
+          <SheetTitle className="flex items-center gap-3 pt-2">
+            <SealStamp label={SITE.sealChar} size="sm" />
+            <span className="font-display text-2xl font-bold tracking-tight">
+              {SITE.brand}
+              <span className="text-seal">.</span>
+            </span>
+          </SheetTitle>
+
+          <InkDivider className="my-6" />
+
+          <nav aria-label="Mobile" className="flex flex-col gap-2">
+            <SheetClose asChild>
+              <Link
+                href="/"
+                className={`px-3 py-3 rounded-lg text-base font-medium transition-colors ${
+                  pathname === "/"
+                    ? "bg-seal-soft text-seal"
+                    : "text-ink-muted hover:text-ink hover:bg-canvas"
+                }`}
+              >
+                Home
+              </Link>
+            </SheetClose>
+            {links.map((link) => {
+              const isActive = pathname === link.path;
+              return (
+                <SheetClose key={link.path} asChild>
+                  <Link
+                    href={link.path}
+                    className={`px-3 py-3 rounded-lg text-base font-medium transition-colors ${
+                      isActive
+                        ? "bg-seal-soft text-seal"
+                        : "text-ink-muted hover:text-ink hover:bg-canvas"
+                    }`}
+                  >
+                    {link.name}
+                  </Link>
+                </SheetClose>
+              );
+            })}
+          </nav>
+
+          <InkDivider className="my-6" />
+
+          <div className="space-y-3 text-xs text-ink-muted">
+            <div className="flex items-center gap-2 text-jade font-medium">
+              <span className="h-2 w-2 rounded-full bg-jade animate-pulse-soft" />
+              <span>{SITE.availability}</span>
+            </div>
+            <a
+              href={SITE.mlePortfolioUrl}
+              target="_blank"
+              rel="noreferrer noopener"
+              className="block font-mono text-ink-muted hover:text-seal transition-colors"
+            >
+              MLE / Research Profile →
+            </a>
+          </div>
+
+          <p className="mt-auto pt-6 text-xs text-ink-subtle font-mono">
+            © {new Date().getFullYear()} {SITE.fullName}
+          </p>
+        </SheetContent>
+      </Sheet>
+    </div>
+  );
+}

@@ -1,27 +1,34 @@
 "use client";
-import Link from "next/link";
 
-const Nav = ({ pathname, links }) => {
-  // remove the item with path "/contact" from the links array
-  // const filteredLinks = links.filter((link) => link.path !== "/contact");
+import Link from "next/link";
+import { motion } from "framer-motion";
+
+export default function Nav({ pathname, links }) {
   return (
-    <nav className="flex gap-8">
-      {links.map((link, idx) => {
+    <nav aria-label="Primary" className="flex items-center gap-7">
+      {links.map((link) => {
+        const isActive = pathname === link.path;
         return (
           <Link
+            key={link.path}
             href={link.path}
-            key={idx}
-            className={`${
-              link.path === pathname &&
-              "text-accent border-b-2 border-accent hover:border-accent-hover"
-            } capitalize font-medium hover:text-accent-hover transition-all`}
+            className={`relative py-1.5 text-sm font-medium transition-colors duration-200 ${
+              isActive
+                ? "text-seal"
+                : "text-ink-muted hover:text-ink"
+            }`}
           >
             {link.name}
+            {isActive && (
+              <motion.span
+                layoutId="nav-active-underline"
+                transition={{ type: "spring", stiffness: 420, damping: 34 }}
+                className="absolute left-0 right-0 -bottom-0.5 h-[2px] bg-seal rounded-full"
+              />
+            )}
           </Link>
         );
       })}
     </nav>
   );
-};
-
-export default Nav;
+}

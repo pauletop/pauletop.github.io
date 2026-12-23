@@ -1,22 +1,21 @@
 "use client";
-import Header from "./Header";
+
+import { MotionConfig } from "framer-motion";
 import { usePathname } from "next/navigation";
+import Header from "./Header";
+import Footer from "./Footer";
 import PageTransition from "./PageTransition";
-import StairTransition from "./StairTransition";
 
-const Main = ({ children }) => {
+export default function Main({ children }) {
   const pathname = usePathname();
-  const currentBg =
-    (pathname === "/" && "bg-[url(/assets/style/bg_footer.jpg)] text-prim") ||
-    pathname === "/cover-letter" ||
-    "bg-[url(/assets/style/bg_body.jpg)] text-white";
-  return (
-    <div className={`${currentBg} min-h-screen w-full`}>
-      <Header pathname={pathname} />
-      <StairTransition currentBg={currentBg} />
-      <PageTransition>{children}</PageTransition>
-    </div>
-  );
-};
 
-export default Main;
+  return (
+    <MotionConfig reducedMotion="user">
+      <div className="paper-canvas flex flex-col text-ink">
+        <Header pathname={pathname} />
+        <PageTransition>{children}</PageTransition>
+        <Footer />
+      </div>
+    </MotionConfig>
+  );
+}

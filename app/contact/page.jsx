@@ -1,4 +1,17 @@
 "use client";
+
+import { Suspense, useEffect, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import emailjs from "@emailjs/browser";
+import {
+  Check,
+  Copy,
+  Mail,
+  MapPin,
+  Phone,
+  Send,
+  ArrowUpRight,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -11,13 +24,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { FaPhoneAlt, FaEnvelope, FaMapMarkerAlt } from "react-icons/fa";
-import { motion } from "framer-motion";
-import Footer from "@/components/Footer";
-import { useState, useEffect } from "react";
-import { Typewriter } from "react-simple-typewriter";
-import { cn } from "@/lib/utils";
-import emailjs from "@emailjs/browser";
 import {
   AlertDialog,
   AlertDialogCancel,
@@ -27,346 +33,462 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import InkDivider from "@/components/InkDivider";
+import Social from "@/components/Social";
+import { CONTACT_SCOPES, QUICK_PROMPTS, SITE } from "@/lib/data";
 
-const info = [
-  {
-    icon: <FaPhoneAlt />,
-    title: "Phone",
-    description: "(+84) 336 *** 903",
-  },
-  {
-    icon: <FaEnvelope />,
-    title: "Email",
-    description: "phumintsnguyen@gmail.com",
-  },
-  {
-    icon: <FaMapMarkerAlt />,
-    title: "Address",
-    description: "District 7, Ho Chi Minh City, Vietnam",
-  },
-];
+function matchScopeFromQuery(raw) {
+  if (!raw) return "";
+  const lower = raw.toLowerCase();
+  if (lower.includes("web")) return "Web App / Landing Page";
+  if (lower.includes("python") || lower.includes("data"))
+    return "Python Script / Automation";
+  if (lower.includes("backend") || lower.includes("api"))
+    return "Backend API / Database";
+  if (lower.includes("ai") || lower.includes("llm") || lower.includes("vision"))
+    return "AI / Gemini Integration";
+  if (lower.includes("review") || lower.includes("debug"))
+    return "Code Review / Debugging";
+  return "Other";
+}
 
-const services = [
-  "AI & ML",
-  "Data Science",
-  "Data Engineering",
-  "Solutions Advisory",
-  "Web Development",
-  "Project Management & Coordination",
-  "Teaching Assistant",
-  "Entertainment",
-];
-
-const survey = [
-  "GitHub",
-  "Social Networking Sites",
-  "My Application",
-  "Search Engines",
-  "Other Sources",
-];
-
-const messageTemplates = [
-  "Hi, I am facing issues with my pathfinding that are impacting my emotional well-being. I need assistance to resolve this.",
-  "Hi Paul,\nI am [yourname], a [role] at [company]. I am interested in your services and would like to discuss it further.",
-  "Hello Phú, I am interested in your application and would like to know more about your expertise. Can we schedule a call?",
-  "Hi there, I'm impressed with your work and would love to explore a collaboration. May we connect further?",
-  "Xin chào, mình muốn gửi một chút phản hồi về [website/dự án của bạn]. Mong bạn tiếp tục phát triển!",
-  "Hi, I'm [Your Name]. I'm reaching out to [purpose]. Looking forward to hearing from you!",
-  "Cảm ơn bạn đã chia sẻ thông tin hữu ích. Mong có cơ hội kết nối với bạn trong tương lai!",
-  "Chào Phú, mình là [tên của bạn]. Mình thấy hứng thú với [dự án]. Bạn có thể chia sẻ và thảo luận thêm không?",
-  "Dear Paul,\nI’m reaching out on behalf of [company/organization name]. We’ve been impressed with your portfolio and the quality of your past work. We are currently seeking a collaborator for a project in [project name/related field], and believe you could be a great fit.\nIf this sounds interesting to you, we’d be happy to connect and discuss the opportunity in more detail.\nKind regards,\n[Your Name]",
-  "Xin chào,\nTôi là [Tên bạn], hiện đang làm việc trong lĩnh vực [lĩnh vực chuyên môn]. Tôi rất quan tâm đến những dự án mà bạn đang thực hiện và tin rằng chúng ta có thể cùng nhau tạo ra giá trị.\nNếu bạn quan tâm đến việc hợp tác hoặc muốn thảo luận thêm, tôi rất mong được kết nối và trao đổi cụ thể hơn.\nCảm ơn bạn đã dành thời gian đọc tin nhắn này. Mong sớm nhận được phản hồi từ bạn.",
-];
-
-const mode = "browser"; // "node" | "browser"
-
-const Contact = () => {
-  const [isEditing, setIsEditing] = useState(false);
-  const [randomTemplate, setRandomTemplate] = useState(
-    "Type your message here..."
-  );
-  const [formAlertMessage, setFormAlertMessage] = useState({
-    status: false,
-    message: "",
+function ContactFormInner() {
+  const searchParams = useSearchParams();
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [phone, setPhone] = useState("");
+  const [scope, setScope] = useState("");
+  const [message, setMessage] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const [phoneRevealed, setPhoneRevealed] = useState(false);
+  const [copiedField, setCopiedField] = useState("");
+  const [dialog, setDialog] = useState({
+    open: false,
+    tone: "success",
+    title: "",
     description: "",
   });
 
-  var accum_count = 0;
-  const randomTemplateFunc = () => {
-    const randomIndex = Math.floor(Math.random() * messageTemplates.length);
-    setRandomTemplate(messageTemplates[randomIndex]);
+  useEffect(() => {
+    const matched = matchScopeFromQuery(searchParams.get("scope"));
+    if (matched) setScope(matched);
+  }, [searchParams]);
 
-    accum_count = 0;
+  const copyText = async (value, label) => {
+    try {
+      await navigator.clipboard.writeText(value);
+      setCopiedField(label);
+      setTimeout(() => setCopiedField(""), 2000);
+    } catch {
+      // Fallback ignored if clipboard blocked
+    }
   };
 
-  useEffect(() => {
-    const timeout = setTimeout(() => {
-      randomTemplateFunc();
-    }, 10000);
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    if (submitting) return;
 
-    return () => clearTimeout(timeout); // Cleanup nếu component unmount
-  }, []);
+    const serviceId = process.env.NEXT_PUBLIC_SERVICE_ID;
+    const templateId = process.env.NEXT_PUBLIC_TEMPLATE_ID;
+    const publicKey = process.env.NEXT_PUBLIC_PUBLIC_KEY;
 
-  const formHandler = {
-    onFocusTextArea: (e) => {
-      setIsEditing(true);
-      e.target.value = randomTemplate.length === 25 ? "" : randomTemplate;
-    },
-    onBlurTextArea: (e) => {
-      if (e.target.value.length === 0) {
-        setIsEditing(false);
-        randomTemplateFunc();
-      }
-    },
-    typewriterOnDelete: () => {
-      accum_count += 1;
+    const payload = {
+      title: "New freelance / remote inquiry",
+      time: new Date().toLocaleString("en-US", {
+        timeZone: "Asia/Ho_Chi_Minh",
+      }),
+      name: name.trim(),
+      email: email.trim(),
+      phone: phone.trim() || "Not provided",
+      choice: scope || "General inquiry",
+      message: message.trim(),
+    };
 
-      if (accum_count === randomTemplate.length) {
-        randomTemplateFunc();
-      }
-    },
-    onSubmitForm: async (e) => {
-      e.preventDefault();
-      const formData = new FormData(e.target);
-      const name = formData.get("name");
-      const email = formData.get("email");
-      const phone = formData.get("phone");
-      const choice = formData.get("choice");
-      const message = formData.get("message");
-      const data = {
-        title: "New message from portfolio",
-        time: new Date().toLocaleString("en-US", {
-          timeZone: "Asia/Ho_Chi_Minh",
-        }),
-        name,
-        email,
-        phone,
-        choice,
-        message,
-      };
-      // send email using emailjs
-      if (mode === "browser") {
-        try {
-          const result = await emailjs.send(
-            process.env.NEXT_PUBLIC_SERVICE_ID,
-            process.env.NEXT_PUBLIC_TEMPLATE_ID,
-            data,
-            {
-              publicKey: process.env.NEXT_PUBLIC_PUBLIC_KEY,
-            }
-          );
-          console.log("Email sent successfully!", result);
-          setFormAlertMessage({
-            status: 200,
-            message: "Email sent successfully!",
-            description:
-              "I will get back to you as soon as possible.\nThank you for your message.",
-          });
-        } catch (error) {
-          console.error("Error sending email:", error);
-          setFormAlertMessage({
-            status: 500,
-            message: "Error sending email!",
-            description:
-              "I apologize for the inconvenience.\nPlease send via another service.",
-          });
-          return;
-        }
-        return;
-      }
-
-      // get from environment variable
-      const response = await fetch("/api/sendEmail", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify(data),
+    if (!serviceId || !templateId || !publicKey) {
+      setDialog({
+        open: true,
+        tone: "error",
+        title: "Email service not configured",
+        description: `Please email me directly at ${SITE.email} so I don't miss your message.`,
       });
-      const res = await response.json();
-      if (res.status === 200) {
-        setFormAlertMessage({
-          status: 200,
-          message: "Email sent successfully! I will get back to you soon.",
-        });
-      } else {
-        setFormAlertMessage({
-          status: res.status,
-          message:
-            res.message +
-            "Please send via email!\nI apologize for the inconvenience.",
-        });
-      }
-    },
+      return;
+    }
+
+    setSubmitting(true);
+    try {
+      await emailjs.send(serviceId, templateId, payload, { publicKey });
+      setDialog({
+        open: true,
+        tone: "success",
+        title: "Message sent",
+        description:
+          "Thanks for reaching out. I usually respond within 24 hours (GMT+7).",
+      });
+      setName("");
+      setEmail("");
+      setPhone("");
+      setScope("");
+      setMessage("");
+    } catch {
+      setDialog({
+        open: true,
+        tone: "error",
+        title: "Could not send message",
+        description: `Something went wrong with the form service. Please write directly to ${SITE.email}.`,
+      });
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
-    <motion.section
-      initial={{ opacity: 0 }}
-      animate={{
-        opacity: 1,
-        transition: { delay: 1.5, duration: 0.35, ease: "easeIn" },
-      }}
-      exit={{ opacity: 0 }}
-      className="py-3"
-    >
-      <div className="container mx-auto font- font-valentine">
-        <div className="flex flex-col lg:flex-row gap-[30px]">
-          {/* form */}
-          <div className="flex-1 lg:w-[54%] order-2 lg:order-none">
-            <form
-              className="flex flex-col gap-6 p-8 bg-gradient-to-bl from-30% from-[#27272cbb] rounded-xl"
-              onSubmit={formHandler.onSubmitForm}
-            >
-              {/* header */}
-              <h3 className="text-4xl text-bold font-script font-semibold">
-                Let's work{" "}
-                <span className="text-accent [text-shadow:_2px_2px_1px_#00b900]">
-                  together
-                </span>
-                <div className="text-2xl font-fancy text-white/80 tracking-wider">
-                  I would love to hear from you
-                </div>
-              </h3>
-              {/* form fields */}
-              <div className="text-2xl grid grid-cols-1 md:grid-cols-2 gap-6 font-waterfall">
+    <div className="container mx-auto py-12 lg:py-16 space-y-12">
+      {/* Header */}
+      <header className="max-w-3xl space-y-4">
+        <p className="font-mono text-xs uppercase tracking-[0.22em] text-seal">
+          Start a Conversation
+        </p>
+        <h1 className="section-title font-display font-bold text-ink">
+          Let&apos;s build something{" "}
+          <span className="italic text-seal">reliable</span> together.
+        </h1>
+        <p className="text-base sm:text-lg text-ink-muted max-w-[62ch]">
+          Available for freelance tasks, short contracts, automation scripts,
+          and remote collaborations. Replies within 24 hours from Ho Chi Minh
+          City (GMT+7).
+        </p>
+      </header>
+
+      <InkDivider />
+
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start">
+        {/* Form */}
+        <div className="lg:col-span-7 editorial-card rounded-3xl p-6 sm:p-9">
+          <form
+            onSubmit={handleSubmit}
+            aria-labelledby="contact-form-heading"
+            className="space-y-6"
+          >
+            <div className="space-y-1">
+              <h2
+                id="contact-form-heading"
+                className="font-display text-2xl sm:text-3xl font-bold text-ink"
+              >
+                Send a project brief
+              </h2>
+              <p className="text-sm text-ink-muted">
+                Fields marked with <span className="text-seal">*</span> are
+                required.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="contact-name"
+                  className="block text-sm font-medium text-ink"
+                >
+                  Your name <span className="text-seal">*</span>
+                </label>
                 <Input
-                  type="name"
+                  id="contact-name"
                   name="name"
-                  placeholder="How can I call you?"
+                  type="text"
+                  autoComplete="name"
+                  placeholder="Alex Tran"
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
                   required
                 />
+              </div>
+
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="contact-email"
+                  className="block text-sm font-medium text-ink"
+                >
+                  Email address <span className="text-seal">*</span>
+                </label>
                 <Input
-                  type="email"
+                  id="contact-email"
                   name="email"
-                  placeholder="Your email address"
+                  type="email"
+                  autoComplete="email"
+                  autoCorrect="off"
+                  autoCapitalize="none"
+                  spellCheck={false}
+                  placeholder="you@company.com"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
                   required
                 />
+              </div>
+
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="contact-phone"
+                  className="block text-sm font-medium text-ink"
+                >
+                  Phone / WhatsApp{" "}
+                  <span className="text-ink-subtle font-normal text-xs">
+                    (optional)
+                  </span>
+                </label>
                 <Input
-                  type="phone"
+                  id="contact-phone"
                   name="phone"
-                  placeholder="Your phone number"
-                  required
+                  type="tel"
+                  autoComplete="tel"
+                  inputMode="tel"
+                  placeholder="+84 ..."
+                  value={phone}
+                  onChange={(e) => setPhone(e.target.value)}
                 />
-                <Select name="choice" required className="text-xl">
-                  <SelectTrigger className="w-full">
-                    <SelectValue placeholder="What brings you here?" />
+              </div>
+
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="contact-scope"
+                  className="block text-sm font-medium text-ink"
+                >
+                  What do you need? <span className="text-seal">*</span>
+                </label>
+                <Select value={scope} onValueChange={setScope} required>
+                  <SelectTrigger id="contact-scope" aria-label="Project scope">
+                    <SelectValue placeholder="Choose a topic" />
                   </SelectTrigger>
-                  <SelectContent className="bg-prim/80 text-white/80 font-valentine max-h-[300px] overflow-y-auto">
+                  <SelectContent>
                     <SelectGroup>
-                      <SelectLabel>You are from...</SelectLabel>
-                      {survey.map((choice, index) => {
-                        return (
-                          <SelectItem key={index} value={choice}>
-                            {choice}
-                          </SelectItem>
-                        );
-                      })}
+                      <SelectLabel>Engagement type</SelectLabel>
+                      {CONTACT_SCOPES.map((item) => (
+                        <SelectItem key={item} value={item}>
+                          {item}
+                        </SelectItem>
+                      ))}
                     </SelectGroup>
                   </SelectContent>
                 </Select>
+                {/* Hidden native input for FormData clarity */}
+                <input type="hidden" name="choice" value={scope} />
               </div>
-              {/* textarea */}
-              <div className="relative">
-                {!isEditing && (
-                  <div
-                    className="absolute top-3 left-4 text-white/60 text-2xl pointer-events-none w-[calc(inherit_-_16px)]"
-                    onClick={() => setIsEditing(true)}
+            </div>
+
+            {/* Starter prompt chips */}
+            <div className="space-y-2">
+              <span className="block font-mono text-[11px] uppercase tracking-[0.18em] text-ink-subtle">
+                Quick message starters
+              </span>
+              <div className="flex flex-wrap gap-2">
+                {QUICK_PROMPTS.map((preset) => (
+                  <button
+                    key={preset.label}
+                    type="button"
+                    onClick={() => setMessage(preset.text)}
+                    className="rounded-full border border-line bg-canvas px-3 py-1.5 text-xs font-medium text-ink-muted hover:border-seal hover:text-seal transition-colors cursor-pointer"
                   >
-                    <Typewriter
-                      words={[randomTemplate]}
-                      typeSpeed={50}
-                      deleteSpeed={30}
-                      delaySpeed={8000}
-                      loop={false}
-                      onDelete={formHandler.typewriterOnDelete}
-                      onType={(text, count) => {
-                        if (text.length === randomTemplate.length) {
-                          setIsEditing(false);
-                        }
-                      }}
-                      cursorColor="#00ff99"
-                      cursorBlinking
-                      cursor
-                    />
-                  </div>
-                )}
-                <Textarea
-                  className={cn(
-                    "h-[200px] text-2xl font-valentine",
-                    !isEditing && "text-transparent"
-                  )}
-                  // placeholder="Type your message here"
-                  // placeholder={isEditing ? "" : randomTemplate}
-                  name="message"
-                  onFocus={formHandler.onFocusTextArea}
-                  onBlur={formHandler.onBlurTextArea}
-                ></Textarea>
+                    + {preset.label}
+                  </button>
+                ))}
               </div>
-              {/* btn */}
-              <div className="flex justify-start lg:justify-end">
-                <Button
-                  size="md"
-                  className="w-40 text-2xl hover:text-3xl font-bold active:[text-shadow:_1px_1px_0px_white] transition-all duration-200"
+            </div>
+
+            <div className="space-y-1.5">
+              <label
+                htmlFor="contact-message"
+                className="block text-sm font-medium text-ink"
+              >
+                Project details <span className="text-seal">*</span>
+              </label>
+              <Textarea
+                id="contact-message"
+                name="message"
+                rows={6}
+                placeholder="Share a quick summary of what you want built, any existing repo/tools, and your rough timeline..."
+                value={message}
+                onChange={(e) => setMessage(e.target.value)}
+                required
+              />
+            </div>
+
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-1">
+              <p className="text-xs text-ink-subtle">
+                Prefer email directly?{" "}
+                <a
+                  href={`mailto:${SITE.email}`}
+                  className="text-ink hover:text-seal underline underline-offset-2"
                 >
-                  Send message
-                </Button>
-              </div>
-            </form>
-          </div>
-          {/* info */}
-          <div className=" flex items-center lg:justify-end order-1 lg:order-none mb-8 lg:mb-0">
-            <ul className="flex flex-col gap-10">
-              {info.map((item, index) => {
-                return (
-                  <li key={index} className="flex items-center gap-6">
-                    <div className="w-[52px] h-[52px] lg:w-[72px] lg:h-[72px] bg-[#27272c88] text-accent rounded-md flex items-center justify-center">
-                      <div className="text-[28px]">{item.icon}</div>
-                    </div>
-                    <div className="flex-1">
-                      <p className="text-white/60 font-script font-extrabold text-xl">
-                        {item.title}
-                      </p>
-                      <h3 className="text-2xl">{item.description}</h3>
-                    </div>
-                  </li>
-                );
-              })}
-            </ul>
-          </div>
+                  {SITE.email}
+                </a>
+              </p>
+
+              <Button
+                type="submit"
+                size="lg"
+                disabled={submitting}
+                className="inline-flex items-center gap-2 sm:min-w-[170px]"
+              >
+                <span>{submitting ? "Sending..." : "Send brief"}</span>
+                <Send className="h-4 w-4" />
+              </Button>
+            </div>
+          </form>
         </div>
+
+        {/* Contact details sidebar */}
+        <aside className="lg:col-span-5 space-y-6">
+          <div className="editorial-card rounded-3xl p-7 space-y-6">
+            <h2 className="font-display text-2xl font-bold text-ink">
+              Direct channels
+            </h2>
+
+            <ul className="space-y-5">
+              <li className="flex items-start gap-4">
+                <div className="h-11 w-11 rounded-xl border border-line bg-canvas flex items-center justify-center text-seal shrink-0">
+                  <Mail className="h-5 w-5" />
+                </div>
+                <div className="min-w-0 flex-1">
+                  <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-ink-subtle">
+                    Email
+                  </p>
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <a
+                      href={`mailto:${SITE.email}`}
+                      className="text-sm sm:text-base font-medium text-ink hover:text-seal transition-colors break-all"
+                    >
+                      {SITE.email}
+                    </a>
+                    <button
+                      type="button"
+                      onClick={() => copyText(SITE.email, "email")}
+                      aria-label="Copy email address"
+                      className="text-ink-subtle hover:text-seal transition-colors cursor-pointer"
+                    >
+                      {copiedField === "email" ? (
+                        <Check className="h-3.5 w-3.5 text-jade" />
+                      ) : (
+                        <Copy className="h-3.5 w-3.5" />
+                      )}
+                    </button>
+                  </div>
+                </div>
+              </li>
+
+              <li className="flex items-start gap-4">
+                <div className="h-11 w-11 rounded-xl border border-line bg-canvas flex items-center justify-center text-seal shrink-0">
+                  <Phone className="h-5 w-5" />
+                </div>
+                <div className="min-w-0 flex-1">
+                  <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-ink-subtle">
+                    Phone / Zalo
+                  </p>
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <button
+                      type="button"
+                      onMouseEnter={() => setPhoneRevealed(true)}
+                      onMouseLeave={() => setPhoneRevealed(false)}
+                      onFocus={() => setPhoneRevealed(true)}
+                      onBlur={() => setPhoneRevealed(false)}
+                      onClick={() => copyText(SITE.phoneFull, "phone")}
+                      title="Hover to reveal, click to copy"
+                      className="text-sm sm:text-base font-medium text-ink hover:text-seal transition-colors cursor-pointer"
+                    >
+                      {phoneRevealed ? SITE.phoneDisplay : SITE.phoneMasked}
+                    </button>
+                    {copiedField === "phone" && (
+                      <span
+                        role="status"
+                        className="font-mono text-[11px] text-jade"
+                      >
+                        Copied
+                      </span>
+                    )}
+                  </div>
+                </div>
+              </li>
+
+              <li className="flex items-start gap-4">
+                <div className="h-11 w-11 rounded-xl border border-line bg-canvas flex items-center justify-center text-seal shrink-0">
+                  <MapPin className="h-5 w-5" />
+                </div>
+                <div>
+                  <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-ink-subtle">
+                    Location &amp; Timezone
+                  </p>
+                  <p className="text-sm sm:text-base font-medium text-ink">
+                    {SITE.location}
+                  </p>
+                </div>
+              </li>
+            </ul>
+
+            <InkDivider />
+
+            <div className="space-y-3">
+              <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-ink-subtle">
+                Elsewhere
+              </p>
+              <Social />
+            </div>
+          </div>
+
+          <div className="editorial-card rounded-2xl p-6 space-y-2">
+            <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-jade">
+              Also hiring for MLE?
+            </p>
+            <p className="text-sm text-ink-muted leading-relaxed">
+              My dedicated single-page profile covers ML engineering, deep
+              learning research, and full-time roles.
+            </p>
+            <a
+              href={SITE.mlePortfolioUrl}
+              target="_blank"
+              rel="noreferrer noopener"
+              className="inline-flex items-center gap-1.5 text-sm font-semibold text-seal hover:text-seal-hover pt-1"
+            >
+              <span>Open nmphux.github.io/nmphux</span>
+              <ArrowUpRight className="h-4 w-4" />
+            </a>
+          </div>
+        </aside>
       </div>
-      {/* alert dialog */}
+
+      {/* Confirmation dialog (fixes old boolean overwrite bug) */}
       <AlertDialog
-        open={formAlertMessage.status}
-        onOpenChange={setFormAlertMessage}
+        open={dialog.open}
+        onOpenChange={(open) => setDialog((prev) => ({ ...prev, open }))}
       >
-        <AlertDialogContent className="bg-prim/80 text-white/80 font-valentine">
+        <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle
-              className={cn(
-                "text-2xl font-bold",
-                (formAlertMessage.status === 500 && "text-red-500") ||
-                  "text-green-500"
-              )}
+              className={
+                dialog.tone === "error" ? "text-seal" : "text-jade"
+              }
             >
-              {formAlertMessage.message}
+              {dialog.title}
             </AlertDialogTitle>
-            <AlertDialogDescription className="text-xl">
-              {formAlertMessage.description}
+            <AlertDialogDescription>
+              {dialog.description}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel className="font-bold text-xl rounded-lg active:[text-shadow:_1px_1px_0px_white]">
-              Close
-            </AlertDialogCancel>
+            <AlertDialogCancel>Close</AlertDialogCancel>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-
-      <Footer white />
-    </motion.section>
+    </div>
   );
-};
+}
 
-export default Contact;
+export default function ContactPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="container mx-auto py-16 text-sm text-ink-muted">
+          Loading contact form...
+        </div>
+      }
+    >
+      <ContactFormInner />
+    </Suspense>
+  );
+}
