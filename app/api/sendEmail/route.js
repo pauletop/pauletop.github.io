@@ -1,162 +1,198 @@
 import nodemailer from "nodemailer";
-const mode = "browser"; // "node" | "browser"
-export async function POST(request) {
-  if (request.method !== "POST") {
-    return res.status(405).json({ message: "Method not allowed" });
-  }
 
-  const { name, email, phone, choice, message } = await request.json();
+const mode = "node"; // Only used if a client explicitly POSTs to /api/sendEmail
 
-  if (mode === "node") {
-    // Using nodemailer to send email
-    const transporter = nodemailer.createTransport({
-      service: "Gmail",
-      auth: {
-        user: process.env.EMAIL_USER, // Email gửi thông báo
-        pass: process.env.EMAIL_PASS,
-      },
-    });
+function escapeHtml(value = "") {
+  return String(value)
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#39;");
+}
 
-    try {
-      const result = await transporter.sendMail({
-        from: email,
-        to: process.env.EMAIL_USER, // Email nhận thông báo
-        cc: process.env.EMAIL_CC, // CC email nhận thông báo
-        subject: `New Message from ${name}`,
-        html: `
-<!DOCTYPE html>
+function buildEmailHtml({ title, name, email, phone, choice, time, message }) {
+  const safeTitle = escapeHtml(title || "New portfolio inquiry");
+  const safeName = escapeHtml(name || "Unknown sender");
+  const safeEmail = escapeHtml(email || "");
+  const safePhone = escapeHtml(phone || "Not provided");
+  const safeChoice = escapeHtml(choice || "General inquiry");
+  const safeTime = escapeHtml(
+    time ||
+      new Date().toLocaleString("en-US", {
+        timeZone: "Asia/Ho_Chi_Minh",
+        dateStyle: "medium",
+        timeStyle: "short",
+      })
+  );
+  const safeMessage = escapeHtml(message || "").replaceAll("\n", "<br />");
+  const replySubject = encodeURIComponent(
+    `Re: ${choice || "Portfolio Inquiry"} - Portfolio Inquiry`
+  );
+
+  return `<!DOCTYPE html>
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <script src="https://cdn.tailwindcss.com"></script>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Fleur+De+Leah&family=Roboto:ital,wght@0,100..900;1,100..900&display=swap"
-      rel="stylesheet"
-    />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light" />
+    <meta name="supported-color-schemes" content="light" />
+    <title>${safeTitle}</title>
     <style>
-      body {
-        font-family: "Roboto", sans-serif;
-        background-color: #f8f9fa;
-        padding: 20px;
-        font-size: 1.2rem;
-      }
-      .text-write {
-        font-family: "Fleur De Leah", cursive;
-      }
-      h1 {
-        color: #333;
-      }
-      p {
-        color: #555;
-      }
-      strong {
-        color: #333;
+      @media only screen and (max-width: 600px) {
+        .email-outer { padding: 16px 10px !important; }
+        .email-pad { padding-left: 20px !important; padding-right: 20px !important; }
+        .meta-label { display: block !important; width: 100% !important; padding-bottom: 2px !important; border-bottom: none !important; }
+        .meta-value { display: block !important; width: 100% !important; padding-top: 2px !important; }
+        .cta-btn { display: block !important; text-align: center !important; }
       }
     </style>
   </head>
-  <body>
-    <div
-      class="container mx-auto p-8 shadow-lg rounded-lg max-w-[800px] bg-blue-50"
-    >
-      <h3 class="text-2xl font-bold mb-4">
-        New Message from
-        <span class="text-write text-green-600 font-bold"> ${name} </span>
-      </h3>
-      <p class="mb-2">
-        <span class="text-cyan-600">
-          ${name} &lt;${email}&gt;
-        </span>
-        has sent you a message.
-      </p>
-      <p class="mb-2">Contact Number: <strong>${phone}</strong></p>
-      <p class="mb-2">They're from: <strong>${choice}</strong></p>
-      <blockquote
-        class="relative mt-5 border-r-4 border-gray-300 pl-10 text-gray-600"
-      >
-        <svg
-          class="absolute -top-6 start-0 size-16 text-blue-100"
-          width="16"
-          height="16"
-          viewBox="0 0 16 16"
-          fill="none"
-          xmlns="http://www.w3.org/2000/svg"
-          aria-hidden="true"
-        >
-          <path
-            d="M7.39762 10.3C7.39762 11.0733 7.14888 11.7 6.6514 12.18C6.15392 12.6333 5.52552 12.86 4.76621 12.86C3.84979 12.86 3.09047 12.5533 2.48825 11.94C1.91222 11.3266 1.62421 10.4467 1.62421 9.29999C1.62421 8.07332 1.96459 6.87332 2.64535 5.69999C3.35231 4.49999 4.33418 3.55332 5.59098 2.85999L6.4943 4.25999C5.81354 4.73999 5.26369 5.27332 4.84476 5.85999C4.45201 6.44666 4.19017 7.12666 4.05926 7.89999C4.29491 7.79332 4.56983 7.73999 4.88403 7.73999C5.61716 7.73999 6.21938 7.97999 6.69067 8.45999C7.16197 8.93999 7.39762 9.55333 7.39762 10.3ZM14.6242 10.3C14.6242 11.0733 14.3755 11.7 13.878 12.18C13.3805 12.6333 12.7521 12.86 11.9928 12.86C11.0764 12.86 10.3171 12.5533 9.71484 11.94C9.13881 11.3266 8.85079 10.4467 8.85079 9.29999C8.85079 8.07332 9.19117 6.87332 9.87194 5.69999C10.5789 4.49999 11.5608 3.55332 12.8176 2.85999L13.7209 4.25999C13.0401 4.73999 12.4903 5.27332 12.0713 5.85999C11.6786 6.44666 11.4168 7.12666 11.2858 7.89999C11.5215 7.79332 11.7964 7.73999 12.1106 7.73999C12.8437 7.73999 13.446 7.97999 13.9173 8.45999C14.3886 8.93999 14.6242 9.55333 14.6242 10.3Z"
-            fill="currentColor"
-          ></path>
-        </svg>
-
-        <div class="relative z-10">
-          <p class="text-gray-800 sm:text-4xl lg:text-3xl text-write">
-            ${message}
-          </p>
-        </div>
-      </blockquote>
+  <body style="margin:0;padding:0;background-color:#f4eee1;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#1c1917;line-height:1.6;-webkit-font-smoothing:antialiased;">
+    <div style="display:none;max-height:0;overflow:hidden;opacity:0;mso-hide:all;">
+      New brief from ${safeName} (${safeChoice}) — ${safeEmail}
+      &zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;
     </div>
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" class="email-outer" style="background-color:#f4eee1;padding:32px 16px;">
+      <tr>
+        <td align="center">
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:600px;background-color:#fffdf7;border:1px solid #e5dccb;border-radius:16px;overflow:hidden;">
+            <tr><td style="height:4px;background-color:#b9382c;font-size:0;line-height:0;">&nbsp;</td></tr>
+            <tr>
+              <td class="email-pad" style="padding:24px 32px 18px 32px;border-bottom:1px solid #ece4d5;">
+                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+                  <tr>
+                    <td style="vertical-align:middle;">
+                      <span style="display:inline-block;width:32px;height:32px;line-height:32px;border:2px solid #b9382c;border-radius:4px;text-align:center;font-family:Georgia,serif;font-size:15px;font-weight:700;color:#b9382c;vertical-align:middle;">富</span>
+                      <span style="font-family:Georgia,serif;font-size:20px;font-weight:700;color:#1c1917;margin-left:10px;vertical-align:middle;">Paul<span style="color:#b9382c;">.</span></span>
+                    </td>
+                    <td align="right" style="vertical-align:middle;">
+                      <span style="display:inline-block;padding:4px 10px;border-radius:999px;background-color:#eaf2ee;color:#285c47;font-family:'Courier New',monospace;font-size:11px;font-weight:600;letter-spacing:0.06em;text-transform:uppercase;">New Lead</span>
+                    </td>
+                  </tr>
+                </table>
+              </td>
+            </tr>
+            <tr>
+              <td class="email-pad" style="padding:26px 32px 14px 32px;">
+                <h1 style="margin:0 0 10px 0;font-family:Georgia,serif;font-size:24px;font-weight:700;color:#1c1917;line-height:1.25;">New brief from ${safeName}</h1>
+                <table role="presentation" cellpadding="0" cellspacing="0" border="0">
+                  <tr>
+                    <td style="padding-right:10px;vertical-align:middle;">
+                      <span style="display:inline-block;padding:4px 12px;border-radius:999px;background-color:#f6e7e5;color:#962b21;font-size:12px;font-weight:600;">${safeChoice}</span>
+                    </td>
+                    <td style="font-family:'Courier New',monospace;font-size:11px;color:#78716c;vertical-align:middle;">${safeTime} (GMT+7)</td>
+                  </tr>
+                </table>
+              </td>
+            </tr>
+            <tr>
+              <td class="email-pad" style="padding:10px 32px 20px 32px;">
+                <div style="font-family:'Courier New',monospace;font-size:11px;text-transform:uppercase;letter-spacing:0.12em;color:#78716c;margin-bottom:8px;">Contact Details</div>
+                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#faf6ec;border:1px solid #e8dfd0;border-radius:12px;border-collapse:separate;border-spacing:0;">
+                  <tr>
+                    <td class="meta-label" style="width:116px;padding:11px 16px;font-family:'Courier New',monospace;font-size:11px;text-transform:uppercase;letter-spacing:0.08em;color:#78716c;border-bottom:1px solid #ece4d5;vertical-align:top;">Sender</td>
+                    <td class="meta-value" style="padding:11px 16px;font-size:14px;font-weight:600;color:#1c1917;border-bottom:1px solid #ece4d5;word-break:break-word;">${safeName}</td>
+                  </tr>
+                  <tr>
+                    <td class="meta-label" style="width:116px;padding:11px 16px;font-family:'Courier New',monospace;font-size:11px;text-transform:uppercase;letter-spacing:0.08em;color:#78716c;border-bottom:1px solid #ece4d5;vertical-align:top;">Email</td>
+                    <td class="meta-value" style="padding:11px 16px;font-size:14px;border-bottom:1px solid #ece4d5;word-break:break-word;"><a href="mailto:${safeEmail}" style="color:#b9382c;text-decoration:none;font-weight:500;">${safeEmail}</a></td>
+                  </tr>
+                  <tr>
+                    <td class="meta-label" style="width:116px;padding:11px 16px;font-family:'Courier New',monospace;font-size:11px;text-transform:uppercase;letter-spacing:0.08em;color:#78716c;vertical-align:top;">Phone / Zalo</td>
+                    <td class="meta-value" style="padding:11px 16px;font-size:14px;color:#1c1917;word-break:break-word;">${safePhone}</td>
+                  </tr>
+                </table>
+              </td>
+            </tr>
+            <tr>
+              <td class="email-pad" style="padding:2px 32px 24px 32px;">
+                <div style="font-family:'Courier New',monospace;font-size:11px;text-transform:uppercase;letter-spacing:0.12em;color:#78716c;margin-bottom:8px;">Project Brief</div>
+                <div style="padding:18px 20px;background-color:#ffffff;border:1px solid #e8dfd0;border-left:4px solid #b9382c;border-radius:8px;font-size:15px;line-height:1.65;color:#1c1917;word-break:break-word;">${safeMessage}</div>
+              </td>
+            </tr>
+            <tr>
+              <td class="email-pad" style="padding:0 32px 28px 32px;">
+                <a href="mailto:${safeEmail}?subject=${replySubject}" class="cta-btn" style="display:inline-block;padding:12px 24px;background-color:#b9382c;color:#fffdf7;font-size:14px;font-weight:600;text-decoration:none;border-radius:999px;">Reply to ${safeName} &rarr;</a>
+              </td>
+            </tr>
+            <tr>
+              <td class="email-pad" style="padding:16px 32px;background-color:#faf6ec;border-top:1px solid #ece4d5;font-size:12px;color:#78716c;text-align:center;">
+                Sent via your portfolio contact form &middot; Target reply: within 24 hours (GMT+7)
+              </td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+    </table>
   </body>
-</html>
-      `,
-      });
+</html>`;
+}
 
-      return new Response(
-        JSON.stringify({ message: "Email sent successfully!", result }),
-        { status: 200 }
-      );
-    } catch (error) {
-      console.error("Lỗi gửi email:", error);
-      return new Response(
-        JSON.stringify({
-          message: "Error sending email",
-          error: error.message,
-        }),
-        { status: 500 }
-      );
-    }
-  } else {
-    // Using emailjs to send email
-    if (!emailjs) {
-      return new Response(
-        JSON.stringify({ message: "EmailJS is not available" }),
-        { status: 500 }
-      );
-    }
+function buildEmailText({ name, email, phone, choice, time, message }) {
+  return [
+    `New brief from ${name || "Unknown sender"}`,
+    `Scope: ${choice || "General inquiry"}`,
+    `Received: ${time || ""} (GMT+7)`,
+    `Email: ${email || ""}`,
+    `Phone / Zalo: ${phone || "Not provided"}`,
+    "",
+    "Project Brief:",
+    message || "",
+  ].join("\n");
+}
 
-    // using emailjs to send email
-    const serviceID = process.env.SERVICE_ID;
-    const templateID = process.env.TEMPLATE_ID;
-    const publicKey = process.env.PUBLIC_KEY;
+export async function POST(request) {
+  if (mode !== "node") {
+    return new Response(
+      JSON.stringify({ message: "Server email mode is disabled." }),
+      { status: 501, headers: { "Content-Type": "application/json" } }
+    );
+  }
 
-    const emailParams = {
-      email,
-      name,
-      phone,
-      choice,
-      message,
-    };
-    try {
-      const result = await emailjs.send(
-        serviceID,
-        templateID,
-        emailParams,
-        publicKey
-      );
-      return new Response(
-        JSON.stringify({ message: "Email sent successfully!", result }),
-        { status: 200 }
-      );
-    } catch (error) {
-      console.error("Error sending email:", error);
-      return new Response(
-        JSON.stringify({
-          message: "Error sending email",
-          error: error.message,
-        }),
-        { status: 500 }
-      );
-    }
+  let body;
+  try {
+    body = await request.json();
+  } catch {
+    return new Response(JSON.stringify({ message: "Invalid JSON payload" }), {
+      status: 400,
+      headers: { "Content-Type": "application/json" },
+    });
+  }
+
+  const { title, name, email, phone, choice, time, message } = body;
+
+  const transporter = nodemailer.createTransport({
+    service: "Gmail",
+    auth: {
+      user: process.env.EMAIL_USER,
+      pass: process.env.EMAIL_PASS,
+    },
+  });
+
+  try {
+    const result = await transporter.sendMail({
+      from: process.env.EMAIL_USER,
+      replyTo: email,
+      to: process.env.EMAIL_USER,
+      cc: process.env.EMAIL_CC,
+      subject: `[Portfolio] ${choice || "Inquiry"} — ${name || "New sender"}`,
+      text: buildEmailText({ name, email, phone, choice, time, message }),
+      html: buildEmailHtml({ title, name, email, phone, choice, time, message }),
+    });
+
+    return new Response(
+      JSON.stringify({ message: "Email sent successfully!", result }),
+      { status: 200, headers: { "Content-Type": "application/json" } }
+    );
+  } catch (error) {
+    console.error("Email send error:", error);
+    return new Response(
+      JSON.stringify({
+        message: "Error sending email",
+        error: error.message,
+      }),
+      { status: 500, headers: { "Content-Type": "application/json" } }
+    );
   }
 }

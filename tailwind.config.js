@@ -38,7 +38,6 @@ module.exports = {
         jade: "var(--jade)",
         "jade-soft": "var(--jade-soft)",
         gold: "var(--gold)",
-        // Backwards-compatible semantic aliases
         prim: "var(--ink)",
         second: {
           DEFAULT: "var(--canvas)",
@@ -52,9 +51,21 @@ module.exports = {
         },
       },
       fontFamily: {
-        display: ["var(--font-playfair)", "Georgia", "serif"],
+        display: [
+          "var(--font-playfair)",
+          "var(--font-mincho)",
+          "Georgia",
+          "serif",
+        ],
+        mincho: [
+          "var(--font-mincho)",
+          "var(--font-playfair)",
+          "Georgia",
+          "serif",
+        ],
         sans: ["var(--font-be-vietnam)", "system-ui", "sans-serif"],
         mono: ["var(--font-jetbrains-mono)", "ui-monospace", "monospace"],
+        pixel: ["var(--font-vt323)", "ui-monospace", "monospace"],
       },
     },
   },

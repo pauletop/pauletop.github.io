@@ -1,11 +1,15 @@
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
+import { SeigaihaWave } from "./EastAsianOrnaments";
 import { SITE } from "@/lib/data";
 
 export default function Footer() {
   return (
-    <footer className="mt-auto border-t border-line bg-canvas/60">
-      <div className="container mx-auto py-8 flex flex-col md:flex-row items-center justify-between gap-4 text-xs text-ink-muted">
+    <footer className="mt-auto border-t border-line bg-canvas/75 relative overflow-hidden">
+      {/* Subtle Japanese Seigaiha wave band along the footer top */}
+      <SeigaihaWave className="h-5 w-full text-line-strong/35" />
+
+      <div className="container mx-auto py-7 flex flex-col md:flex-row items-center justify-between gap-4 text-xs text-ink-muted">
         <div className="flex items-center gap-3 text-center md:text-left">
           <span className="font-mono text-ink font-medium">
             © {new Date().getFullYear()} {SITE.fullName}

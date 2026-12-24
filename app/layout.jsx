@@ -1,17 +1,26 @@
 import {
-  Playfair_Display,
+  Cormorant_Garamond,
   Be_Vietnam_Pro,
   JetBrains_Mono,
+  Shippori_Mincho,
 } from "next/font/google";
 import "./globals.css";
+import { VT323 } from "./fonts";
 import Main from "@/components/Main";
 import { ThemeProvider } from "@/components/ThemeProvider";
 
-const playfair = Playfair_Display({
+const cormorant = Cormorant_Garamond({
   subsets: ["latin", "vietnamese"],
-  weight: ["500", "600", "700", "800"],
+  weight: ["500", "600", "700"],
   style: ["normal", "italic"],
   variable: "--font-playfair",
+  display: "swap",
+});
+
+const shipporiMincho = Shippori_Mincho({
+  weight: ["500", "700", "800"],
+  variable: "--font-mincho",
+  preload: false,
   display: "swap",
 });
 
@@ -73,7 +82,7 @@ export default function RootLayout({ children }) {
     <html
       lang="en"
       suppressHydrationWarning
-      className={`${playfair.variable} ${beVietnamPro.variable} ${jetbrainsMono.variable}`}
+      className={`${cormorant.variable} ${shipporiMincho.variable} ${beVietnamPro.variable} ${jetbrainsMono.variable} ${VT323.variable}`}
     >
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />

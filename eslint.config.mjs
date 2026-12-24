@@ -11,14 +11,13 @@ const compat = new FlatCompat({
 
 const eslintConfig = [
   ...compat.extends("next/core-web-vitals"),
-  ...compat.rules({
-    "react/no-unescaped-entities": "off",
-    "@typescript-eslint/quotes": "off",
-    quotes: [0],
-    avoidEscape: 0,
-    allowTemplateLiterals: 0,
-    "no-useless-escape": 0,
-  }),
+  {
+    rules: {
+      "react/no-unescaped-entities": "off",
+      "@next/next/no-img-element": "off",
+      "no-useless-escape": "off",
+    },
+  },
 ];
 
 export default eslintConfig;
