@@ -99,7 +99,7 @@ function ContactFormInner() {
     const publicKey = process.env.NEXT_PUBLIC_PUBLIC_KEY;
 
     const payload = {
-      title: "New freelance / remote inquiry",
+      title: "Freelance or remote inquiry",
       time: new Date().toLocaleString("en-US", {
         timeZone: "Asia/Ho_Chi_Minh",
         dateStyle: "medium",

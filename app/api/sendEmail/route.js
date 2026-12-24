@@ -1,17 +1,37 @@
+import crypto from "crypto";
 import nodemailer from "nodemailer";
+import {
+  buildReplyEmailHtml,
+  buildReplyEmailText,
+  escapeHtml,
+} from "@/lib/replyEmailTemplate";
 
-const mode = "node"; // Only used if a client explicitly POSTs to /api/sendEmail
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-function escapeHtml(value = "") {
-  return String(value)
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;")
-    .replaceAll("'", "&#39;");
+function verifySecret(provided = "", expected = "") {
+  if (!provided || !expected) return false;
+  const a = crypto.createHash("sha256").update(String(provided)).digest();
+  const b = crypto.createHash("sha256").update(String(expected)).digest();
+  return crypto.timingSafeEqual(a, b);
 }
 
-function buildEmailHtml({ title, name, email, phone, choice, time, message }) {
+function resolveSiteUrl(request) {
+  const configured = process.env.NEXT_PUBLIC_SITE_URL || "";
+  if (configured) return configured.replace(/\/$/, "");
+  const origin = request?.headers?.get("origin") || "";
+  if (origin) return origin.replace(/\/$/, "");
+  const host =
+    request?.headers?.get("x-forwarded-host") ||
+    request?.headers?.get("host") ||
+    "";
+  const proto = request?.headers?.get("x-forwarded-proto") || "https";
+  return host ? `${proto}://${host}` : "";
+}
+
+function buildEmailHtml(
+  { title, name, email, phone, choice, time, message },
+  siteUrl = ""
+) {
   const safeTitle = escapeHtml(title || "New portfolio inquiry");
   const safeName = escapeHtml(name || "Unknown sender");
   const safeEmail = escapeHtml(email || "");
@@ -29,6 +49,14 @@ function buildEmailHtml({ title, name, email, phone, choice, time, message }) {
   const replySubject = encodeURIComponent(
     `Re: ${choice || "Portfolio Inquiry"} - Portfolio Inquiry`
   );
+  const replyParams = new URLSearchParams({
+    to: email || "",
+    name: name || "",
+    scope: choice || "General inquiry",
+  }).toString();
+  const replyHref = siteUrl
+    ? `${siteUrl}/reply?${replyParams}`
+    : `mailto:${email || ""}?subject=${replySubject}`;
 
   return `<!DOCTYPE html>
 <html lang="en">
@@ -113,7 +141,8 @@ function buildEmailHtml({ title, name, email, phone, choice, time, message }) {
             </tr>
             <tr>
               <td class="email-pad" style="padding:0 32px 28px 32px;">
-                <a href="mailto:${safeEmail}?subject=${replySubject}" class="cta-btn" style="display:inline-block;padding:12px 24px;background-color:#b9382c;color:#fffdf7;font-size:14px;font-weight:600;text-decoration:none;border-radius:999px;">Reply to ${safeName} &rarr;</a>
+                <a href="${escapeHtml(replyHref)}" class="cta-btn" style="display:inline-block;padding:12px 24px;background-color:#b9382c;color:#fffdf7;font-size:14px;font-weight:600;text-decoration:none;">Reply to ${safeName} &rarr;</a>
+                <div style="margin-top:8px;font-size:12px;color:#78716c;">or <a href="mailto:${safeEmail}?subject=${replySubject}" style="color:#962b21;text-decoration:underline;">open plain mailto</a></div>
               </td>
             </tr>
             <tr>
@@ -143,13 +172,6 @@ function buildEmailText({ name, email, phone, choice, time, message }) {
 }
 
 export async function POST(request) {
-  if (mode !== "node") {
-    return new Response(
-      JSON.stringify({ message: "Server email mode is disabled." }),
-      { status: 501, headers: { "Content-Type": "application/json" } }
-    );
-  }
-
   let body;
   try {
     body = await request.json();
@@ -160,7 +182,14 @@ export async function POST(request) {
     });
   }
 
-  const { title, name, email, phone, choice, time, message } = body;
+  if (!process.env.EMAIL_USER || !process.env.EMAIL_PASS) {
+    return new Response(
+      JSON.stringify({
+        message: "EMAIL_USER or EMAIL_PASS is not configured on the server.",
+      }),
+      { status: 500, headers: { "Content-Type": "application/json" } }
+    );
+  }
 
   const transporter = nodemailer.createTransport({
     service: "Gmail",
@@ -170,6 +199,95 @@ export async function POST(request) {
     },
   });
 
+  // Internal reply mode (protected by REPLY_SECRET)
+  if (body.kind === "reply") {
+    const expectedSecret = process.env.REPLY_SECRET;
+    if (!expectedSecret) {
+      return new Response(
+        JSON.stringify({
+          message: "REPLY_SECRET is not configured on the server.",
+        }),
+        { status: 500, headers: { "Content-Type": "application/json" } }
+      );
+    }
+
+    const providedSecret =
+      request.headers.get("x-reply-secret") || body.secret || "";
+    if (!verifySecret(providedSecret, expectedSecret)) {
+      return new Response(
+        JSON.stringify({ message: "Unauthorized: invalid REPLY_SECRET." }),
+        { status: 401, headers: { "Content-Type": "application/json" } }
+      );
+    }
+
+    const to = String(body.to || "").trim();
+    const subject = String(body.subject || "").trim();
+    const messageBody = String(body.body || "").trim();
+
+    if (!EMAIL_REGEX.test(to)) {
+      return new Response(
+        JSON.stringify({ message: "Please provide a valid recipient email." }),
+        { status: 400, headers: { "Content-Type": "application/json" } }
+      );
+    }
+    if (!subject || !messageBody) {
+      return new Response(
+        JSON.stringify({ message: "Subject and message body are required." }),
+        { status: 400, headers: { "Content-Type": "application/json" } }
+      );
+    }
+
+    const replyData = {
+      recipientName: String(body.recipientName || "").trim(),
+      scope: String(body.scope || "").trim(),
+      subject,
+      greeting: String(body.greeting || "").trim(),
+      body: messageBody,
+      nextSteps: String(body.nextSteps || "").trim(),
+      signoff: String(body.signoff || "Warm regards,").trim(),
+      ctaLabel: String(body.ctaLabel || "").trim(),
+      ctaUrl: String(body.ctaUrl || "").trim(),
+      sentAt: new Date().toLocaleString("en-US", {
+        timeZone: "Asia/Ho_Chi_Minh",
+        dateStyle: "medium",
+        timeStyle: "short",
+      }),
+    };
+
+    try {
+      const result = await transporter.sendMail({
+        from: `"Paul Nguyen" <${process.env.EMAIL_USER}>`,
+        to,
+        replyTo: process.env.EMAIL_CC || process.env.EMAIL_USER,
+        cc:
+          body.sendCopy && process.env.EMAIL_CC
+            ? process.env.EMAIL_CC
+            : undefined,
+        subject,
+        text: buildReplyEmailText(replyData),
+        html: buildReplyEmailHtml(replyData),
+      });
+
+      return new Response(
+        JSON.stringify({ message: "Reply sent successfully!", result }),
+        { status: 200, headers: { "Content-Type": "application/json" } }
+      );
+    } catch (error) {
+      console.error("Reply send error:", error);
+      return new Response(
+        JSON.stringify({
+          message: "Error sending reply email",
+          error: error.message,
+        }),
+        { status: 500, headers: { "Content-Type": "application/json" } }
+      );
+    }
+  }
+
+  // Default incoming inquiry mode
+  const { title, name, email, phone, choice, time, message } = body;
+  const siteUrl = resolveSiteUrl(request);
+
   try {
     const result = await transporter.sendMail({
       from: process.env.EMAIL_USER,
@@ -178,7 +296,10 @@ export async function POST(request) {
       cc: process.env.EMAIL_CC,
       subject: `[Portfolio] ${choice || "Inquiry"} — ${name || "New sender"}`,
       text: buildEmailText({ name, email, phone, choice, time, message }),
-      html: buildEmailHtml({ title, name, email, phone, choice, time, message }),
+      html: buildEmailHtml(
+        { title, name, email, phone, choice, time, message },
+        siteUrl
+      ),
     });
 
     return new Response(
