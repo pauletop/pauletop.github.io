@@ -42,4 +42,9 @@ next-env.d.ts
 
 /app/fonts/**/static/*
 /app/fonts/**/static
+
+# email templates
 /mail.html
+/reply-mail.html
+/reply-template.html
+/*mail*.html

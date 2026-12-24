@@ -1,7 +1,8 @@
 "use client";
 
-import { Suspense, useEffect, useMemo, useState } from "react";
+import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
+import emailjs from "@emailjs/browser";
 import {
   Check,
   Clock,
@@ -130,8 +131,12 @@ function ReplyComposerInner() {
     description: "",
   });
 
+  const claimedRef = useRef(false);
+
   // Claim & shorten token to 1 hour automatically on open
   useEffect(() => {
+    if (claimedRef.current) return;
+
     if (!rawToken) {
       setAuthStatus("locked");
       setAuthError(
@@ -140,6 +145,7 @@ function ReplyComposerInner() {
       return;
     }
 
+    claimedRef.current = true;
     let cancelled = false;
     (async () => {
       try {
@@ -152,6 +158,7 @@ function ReplyComposerInner() {
         if (cancelled) return;
 
         if (!res.ok) {
+          claimedRef.current = false;
           setAuthStatus("locked");
           setAuthError(
             data.message ||
@@ -179,6 +186,7 @@ function ReplyComposerInner() {
         }
       } catch {
         if (cancelled) return;
+        claimedRef.current = false;
         setAuthStatus("locked");
         setAuthError(
           "Could not verify your reply link right now. Please try again."
@@ -262,49 +270,45 @@ function ReplyComposerInner() {
     e.preventDefault();
     if (submitting || authStatus !== "ready" || !activeToken) return;
 
+    const serviceId = process.env.NEXT_PUBLIC_SERVICE_ID;
+    const replyTemplateId = process.env.NEXT_PUBLIC_REPLY_TEMPLATE_ID;
+    const publicKey = process.env.NEXT_PUBLIC_PUBLIC_KEY;
+
+    if (!serviceId || !replyTemplateId || !publicKey) {
+      setDialog({
+        open: true,
+        tone: "error",
+        title: "EmailJS reply template not configured",
+        description:
+          "Please add NEXT_PUBLIC_REPLY_TEMPLATE_ID (along with NEXT_PUBLIC_SERVICE_ID and NEXT_PUBLIC_PUBLIC_KEY) in Vercel Environment Variables and redeploy.",
+      });
+      return;
+    }
+
     setSubmitting(true);
     try {
-      const response = await fetch("/api/sendEmail", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "x-reply-token": activeToken,
-        },
-        body: JSON.stringify({
-          kind: "reply",
-          to: to.trim(),
-          recipientName: recipientName.trim(),
-          scope: scope.trim(),
+      await emailjs.send(
+        serviceId,
+        replyTemplateId,
+        {
+          to_email: to.trim(),
+          to_name: recipientName.trim() || "there",
           subject: subject.trim(),
-          greeting: greeting.trim(),
-          body,
-          nextSteps,
-          signoff: signoff.trim(),
-          ctaLabel: ctaLabel.trim(),
-          ctaUrl: ctaUrl.trim(),
-          sendCopy,
-        }),
-      });
+          reply_html: previewHtml,
+          reply_to: SITE.email,
+          cc_email: sendCopy ? SITE.email : "",
+        },
+        { publicKey }
+      );
 
-      const data = await response.json().catch(() => ({}));
-      if (!response.ok) {
-        if (response.status === 401) {
-          setAuthStatus("locked");
-          setAuthError(
-            data.message || "Your reply link is no longer valid."
-          );
-        }
-        setDialog({
-          open: true,
-          tone: "error",
-          title:
-            response.status === 401
-              ? "Reply link expired or used"
-              : "Could not send reply",
-          description:
-            data.message || "The server rejected the request. Check your logs.",
+      // Consume the single-use token immediately after EmailJS succeeds
+      try {
+        await fetch("/api/replyToken", {
+          method: "DELETE",
+          headers: { "x-reply-token": activeToken },
         });
-        return;
+      } catch {
+        // Ignore cleanup network errors since the email was already sent
       }
 
       setAuthStatus("sent");
@@ -313,16 +317,19 @@ function ReplyComposerInner() {
         open: true,
         tone: "success",
         title: "Reply dispatched",
-        description: `Your Washi/Hanko email was sent to ${to.trim()}${
+        description: `Your Washi/Hanko email was sent via EmailJS to ${to.trim()}${
           sendCopy ? ` (with a copy CC'd to ${SITE.email})` : ""
         }. This single-use link has now been closed.`,
       });
-    } catch {
+    } catch (err) {
       setDialog({
         open: true,
         tone: "error",
-        title: "Network error",
-        description: "Unable to reach /api/sendEmail. Please try again.",
+        title: "Could not send reply",
+        description:
+          err?.text ||
+          err?.message ||
+          "EmailJS could not send the reply. Check your reply template settings (To Email: {{to_email}}, HTML: {{{reply_html}}}).",
       });
     } finally {
       setSubmitting(false);
@@ -370,7 +377,7 @@ function ReplyComposerInner() {
 
         {/* Checking state */}
         {authStatus === "checking" && (
-          <div className="max-w-xl mx-auto my-12 p-10 border border-line bg-paper-elevated text-center space-y-3">
+          <div className="max-w-xl mx-auto my-12 p-10 border border-line bg-surface-elevated text-center space-y-3">
             <p className="font-mono text-xs uppercase tracking-[0.2em] text-seal">
               Verifying reply token...
             </p>
@@ -382,7 +389,7 @@ function ReplyComposerInner() {
 
         {/* Locked or Sent state */}
         {(authStatus === "locked" || authStatus === "sent") && (
-          <div className="relative max-w-xl mx-auto my-10 p-10 border border-line bg-paper-elevated text-center space-y-4 overflow-hidden">
+          <div className="relative max-w-xl mx-auto my-10 p-10 border border-line bg-surface-elevated text-center space-y-4 overflow-hidden">
             <SeigaihaWave className="absolute inset-x-0 top-0 h-5 text-seal/20 border-b border-line" />
             <LatticeCorners className="text-seal/40" />
             <div className="pt-4 flex justify-center">
@@ -419,7 +426,7 @@ function ReplyComposerInner() {
             {/* Left: Composer Sheet */}
             <form
               onSubmit={handleSend}
-              className="relative bg-paper-elevated border border-line shadow-sm overflow-hidden"
+              className="relative bg-surface-elevated border border-line shadow-sm overflow-hidden"
             >
               <SeigaihaWave className="h-5 text-seal/20 border-b border-line" />
               <LatticeCorners className="text-seal/45" />
@@ -437,7 +444,7 @@ function ReplyComposerInner() {
                         key={preset.id}
                         type="button"
                         onClick={() => applyPreset(preset)}
-                        className="px-3 py-1.5 border border-line bg-paper hover:border-seal hover:text-seal font-mono text-[11px] tracking-wide text-ink-muted transition-colors"
+                        className="px-3 py-1.5 border border-line bg-surface hover:border-seal hover:text-seal font-mono text-[11px] tracking-wide text-ink-muted transition-colors"
                       >
                         {preset.label}
                       </button>
@@ -457,7 +464,7 @@ function ReplyComposerInner() {
                       value={to}
                       onChange={(e) => setTo(e.target.value)}
                       placeholder="client@example.com"
-                      className="rounded-none border-line bg-paper"
+                      className="rounded-none border-line bg-surface"
                     />
                   </div>
                   <div className="space-y-1.5">
@@ -468,7 +475,7 @@ function ReplyComposerInner() {
                       value={recipientName}
                       onChange={(e) => setRecipientName(e.target.value)}
                       placeholder="Client name"
-                      className="rounded-none border-line bg-paper"
+                      className="rounded-none border-line bg-surface"
                     />
                   </div>
                 </div>
@@ -483,7 +490,7 @@ function ReplyComposerInner() {
                       value={scope}
                       onChange={(e) => setScope(e.target.value)}
                       placeholder="Web App / Landing Page"
-                      className="rounded-none border-line bg-paper"
+                      className="rounded-none border-line bg-surface"
                     />
                   </div>
                   <div className="space-y-1.5">
@@ -494,7 +501,7 @@ function ReplyComposerInner() {
                       value={greeting}
                       onChange={(e) => setGreeting(e.target.value)}
                       placeholder={`Hi ${recipientName || "there"},`}
-                      className="rounded-none border-line bg-paper"
+                      className="rounded-none border-line bg-surface"
                     />
                   </div>
                 </div>
@@ -508,7 +515,7 @@ function ReplyComposerInner() {
                     value={subject}
                     onChange={(e) => setSubject(e.target.value)}
                     placeholder="Re: Portfolio Inquiry — Next steps"
-                    className="rounded-none border-line bg-paper"
+                    className="rounded-none border-line bg-surface"
                   />
                 </div>
 
@@ -523,7 +530,7 @@ function ReplyComposerInner() {
                     value={body}
                     onChange={(e) => setBody(e.target.value)}
                     placeholder="Write your reply here..."
-                    className="rounded-none border-line bg-paper resize-y"
+                    className="rounded-none border-line bg-surface resize-y"
                   />
                 </div>
 
@@ -539,7 +546,7 @@ function ReplyComposerInner() {
                     placeholder={
                       "Share repo or Figma link\nReceive fixed quote within 24h"
                     }
-                    className="rounded-none border-line bg-paper resize-y font-mono text-xs"
+                    className="rounded-none border-line bg-surface resize-y font-mono text-xs"
                   />
                 </div>
 
@@ -553,7 +560,7 @@ function ReplyComposerInner() {
                       value={ctaLabel}
                       onChange={(e) => setCtaLabel(e.target.value)}
                       placeholder="View Portfolio"
-                      className="rounded-none border-line bg-paper"
+                      className="rounded-none border-line bg-surface"
                     />
                   </div>
                   <div className="space-y-1.5">
@@ -565,7 +572,7 @@ function ReplyComposerInner() {
                       value={ctaUrl}
                       onChange={(e) => setCtaUrl(e.target.value)}
                       placeholder="https://..."
-                      className="rounded-none border-line bg-paper"
+                      className="rounded-none border-line bg-surface"
                     />
                   </div>
                   <div className="space-y-1.5">
@@ -576,7 +583,7 @@ function ReplyComposerInner() {
                       value={signoff}
                       onChange={(e) => setSignoff(e.target.value)}
                       placeholder="Warm regards,"
-                      className="rounded-none border-line bg-paper"
+                      className="rounded-none border-line bg-surface"
                     />
                   </div>
                 </div>
@@ -590,13 +597,13 @@ function ReplyComposerInner() {
                       onChange={(e) => setSendCopy(e.target.checked)}
                       className="accent-seal w-3.5 h-3.5"
                     />
-                    CC copy to EMAIL_CC (record)
+                    CC copy to {SITE.email} (record)
                   </label>
 
                   <Button
                     type="submit"
                     disabled={submitting}
-                    className="rounded-none bg-seal hover:bg-seal-dark text-paper-elevated font-mono text-xs uppercase tracking-[0.14em] px-6"
+                    className="rounded-none bg-seal hover:bg-seal-hover text-white font-mono text-xs uppercase tracking-[0.14em] px-6"
                   >
                     <Send className="w-3.5 h-3.5 mr-2" />
                     {submitting ? "Sending..." : "Send Washi Reply"}
@@ -606,8 +613,8 @@ function ReplyComposerInner() {
             </form>
 
             {/* Right: Live Preview Pane */}
-            <div className="border border-line bg-paper-elevated xl:sticky xl:top-24 overflow-hidden">
-              <div className="px-4 py-3 border-b border-line bg-paper flex flex-wrap items-center justify-between gap-3">
+            <div className="border border-line bg-surface-elevated xl:sticky xl:top-24 overflow-hidden">
+              <div className="px-4 py-3 border-b border-line bg-surface flex flex-wrap items-center justify-between gap-3">
                 <div className="flex items-center gap-2">
                   <span className="inline-block w-2 h-2 bg-seal" />
                   <span className="font-mono text-[11px] uppercase tracking-[0.16em] text-ink">
@@ -616,7 +623,7 @@ function ReplyComposerInner() {
                 </div>
 
                 <div className="flex items-center gap-2">
-                  <div className="inline-flex border border-line bg-paper-elevated">
+                  <div className="inline-flex border border-line bg-surface-elevated">
                     <button
                       type="button"
                       onClick={() => setPreviewMode("desktop")}
@@ -648,7 +655,7 @@ function ReplyComposerInner() {
                   <button
                     type="button"
                     onClick={handleCopyHtml}
-                    className="px-2.5 py-1.5 border border-line bg-paper-elevated hover:border-seal hover:text-seal font-mono text-[10px] uppercase tracking-wider text-ink-muted flex items-center gap-1.5 transition-colors"
+                    className="px-2.5 py-1.5 border border-line bg-surface-elevated hover:border-seal hover:text-seal font-mono text-[10px] uppercase tracking-wider text-ink-muted flex items-center gap-1.5 transition-colors"
                   >
                     {copiedHtml ? (
                       <>
@@ -688,7 +695,7 @@ function ReplyComposerInner() {
         open={dialog.open}
         onOpenChange={(open) => setDialog((prev) => ({ ...prev, open }))}
       >
-        <AlertDialogContent className="rounded-none border-line bg-paper-elevated">
+        <AlertDialogContent className="rounded-none border-line bg-surface-elevated">
           <AlertDialogHeader>
             <AlertDialogTitle
               className={`font-display text-2xl ${

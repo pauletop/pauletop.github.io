@@ -1,8 +1,10 @@
 import {
   claimReplyToken,
+  consumeReplyToken,
   getTokenStoreStats,
   mintReplyToken,
   resolveSigningSecret,
+  verifyReplyToken,
 } from "@/lib/replyToken";
 
 const EMAIL_REGEX = /^[^\s@]+\@[^\s@]+\.[^\s@]+$/;
@@ -118,6 +120,36 @@ export async function POST(request) {
       scope: result.data.scope,
       expiresAt: result.data.expiresAt,
       alreadyOpened: result.data.alreadyOpened,
+      store: getTokenStoreStats(),
+    }),
+    { status: 200, headers: { "Content-Type": "application/json" } }
+  );
+}
+
+/**
+ * DELETE: Consume and remove a reply token after EmailJS sends the reply.
+ */
+export async function DELETE(request) {
+  const token = request.headers.get("x-reply-token") || "";
+  const secret = resolveSigningSecret();
+  const check = verifyReplyToken(token, secret);
+
+  if (!check.valid) {
+    const status = check.reason === "server_not_configured" ? 500 : 401;
+    return new Response(
+      JSON.stringify({
+        message: REASON_MESSAGES[check.reason] || "Unauthorized reply token.",
+        reason: check.reason,
+      }),
+      { status, headers: { "Content-Type": "application/json" } }
+    );
+  }
+
+  consumeReplyToken(check.payload.jti);
+
+  return new Response(
+    JSON.stringify({
+      message: "Token consumed.",
       store: getTokenStoreStats(),
     }),
     { status: 200, headers: { "Content-Type": "application/json" } }
