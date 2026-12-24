@@ -1,12 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import {
-  motion,
-  useMotionValue,
-  useSpring,
-  useTransform,
-} from "framer-motion";
+import { motion, useMotionValue, useSpring, useTransform } from "framer-motion";
 import Name from "./Name";
 import { LatticeCorners } from "./EastAsianOrnaments";
 import { SITE } from "@/lib/data";
@@ -73,10 +68,38 @@ export default function Photo() {
             strokeDasharray="4 10 26 10"
           />
           {/* Cardinal East-Asian compass ticks */}
-          <line x1="200" y1="2" x2="200" y2="14" stroke="currentColor" strokeWidth="1.5" />
-          <line x1="200" y1="386" x2="200" y2="398" stroke="currentColor" strokeWidth="1.5" />
-          <line x1="2" y1="200" x2="14" y2="200" stroke="currentColor" strokeWidth="1.5" />
-          <line x1="386" y1="200" x2="398" y2="200" stroke="currentColor" strokeWidth="1.5" />
+          <line
+            x1="200"
+            y1="2"
+            x2="200"
+            y2="14"
+            stroke="currentColor"
+            strokeWidth="1.5"
+          />
+          <line
+            x1="200"
+            y1="386"
+            x2="200"
+            y2="398"
+            stroke="currentColor"
+            strokeWidth="1.5"
+          />
+          <line
+            x1="2"
+            y1="200"
+            x2="14"
+            y2="200"
+            stroke="currentColor"
+            strokeWidth="1.5"
+          />
+          <line
+            x1="386"
+            y1="200"
+            x2="398"
+            y2="200"
+            stroke="currentColor"
+            strokeWidth="1.5"
+          />
         </svg>
 
         {/* Counter-rotating inner fine geometric ring */}
@@ -124,16 +147,24 @@ export default function Photo() {
           className="relative w-[76%] h-[76%] rounded-full overflow-hidden border border-line-strong bg-surface shadow-[var(--shadow-soft)]"
         >
           <Image
-            src="/assets/photo2.jpg"
+            src="/assets/Photo_1.jpeg"
             alt={`Portrait of ${SITE.fullName}`}
             fill
             priority
             sizes="(max-width: 640px) 210px, (max-width: 1024px) 250px, 275px"
-            className="object-cover object-[50%_22%] group-hover:scale-[1.04] transition-transform duration-700 ease-out"
+            className="object-cover object-[50%_22%] opacity-100 dark:opacity-0 group-hover:scale-[1.04] transition-[opacity,transform] duration-500 ease-out"
+          />
+          <Image
+            src="/assets/Photo_2.jpeg"
+            alt={`Portrait of ${SITE.fullName}`}
+            fill
+            priority
+            sizes="(max-width: 640px) 210px, (max-width: 1024px) 250px, 275px"
+            className="object-cover object-[50%_22%] opacity-0 dark:opacity-100 group-hover:scale-[1.04] transition-[opacity,transform] duration-500 ease-out"
           />
           <div
             aria-hidden="true"
-            className="absolute inset-0 bg-gradient-to-t from-ink/25 via-transparent to-transparent opacity-80 group-hover:opacity-40 transition-opacity duration-500"
+            className="absolute inset-0 bg-gradient-to-t from-ink/25 via-transparent to-transparent opacity-80 group-hover:opacity-40 transition-opacity duration-500 pointer-events-none"
           />
         </motion.div>
       </motion.div>

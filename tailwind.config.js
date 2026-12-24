@@ -63,6 +63,11 @@ module.exports = {
           "Georgia",
           "serif",
         ],
+        calligraphy: [
+          "var(--font-calligraphy)",
+          "var(--font-playfair)",
+          "cursive",
+        ],
         sans: ["var(--font-be-vietnam)", "system-ui", "sans-serif"],
         mono: ["var(--font-jetbrains-mono)", "ui-monospace", "monospace"],
         pixel: ["var(--font-vt323)", "ui-monospace", "monospace"],

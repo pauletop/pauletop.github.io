@@ -387,52 +387,64 @@ export default function ResumePage() {
                                   <h3 className="font-display text-2xl font-bold text-ink group-hover:text-seal transition-colors">
                                     {edu.degree}
                                   </h3>
-
-                                  {/* Interactive live typing strip on hover */}
-                                  <div className="flex items-center gap-2.5 min-h-[26px] mt-1.5">
-                                    <span
-                                      className={`w-2 h-2 shrink-0 transition-colors duration-200 ${
-                                        isHovered
-                                          ? "bg-seal animate-pulse-soft"
-                                          : "bg-jade"
-                                      }`}
-                                    />
-                                    <p
-                                      className={`text-sm font-medium transition-colors duration-200 ${
-                                        isHovered
-                                          ? "text-seal font-mono text-xs"
-                                          : "text-ink-muted"
-                                      }`}
-                                    >
-                                      {isHovered &&
-                                      edu.courseHighlights?.length > 0 ? (
-                                        <Typewriter
-                                          words={edu.courseHighlights}
-                                          typeSpeed={38}
-                                          deleteSpeed={18}
-                                          delaySpeed={900}
-                                          loop={0}
-                                          cursor
-                                          cursorStyle="_"
-                                          cursorColor="var(--seal)"
-                                        />
-                                      ) : (
-                                        `${edu.institution} · ${edu.location}`
-                                      )}
-                                    </p>
-                                  </div>
+                                  <p className="text-sm font-medium text-ink-muted mt-0.5">
+                                    {edu.institution} · {edu.location}
+                                  </p>
                                 </div>
 
-                                <ul className="space-y-1.5 pt-3 border-t border-line text-xs text-ink-muted">
-                                  {edu.courseHighlights.map((course) => (
-                                    <li
-                                      key={course}
-                                      className="group-hover:text-ink transition-colors"
-                                    >
-                                      — {course}
-                                    </li>
-                                  ))}
+                                {/* Concise feature pillars (max 3 static bullets — never duplicated in hover typing) */}
+                                <ul className="space-y-1.5 pt-2.5 border-t border-line text-xs text-ink-muted">
+                                  {edu.courseHighlights
+                                    .slice(0, 3)
+                                    .map((pillar) => (
+                                      <li
+                                        key={pillar}
+                                        className="group-hover:text-ink transition-colors"
+                                      >
+                                        — {pillar}
+                                      </li>
+                                    ))}
                                 </ul>
+
+                                {/* Interactive live coursework & transcript grades ticker on hover */}
+                                <div
+                                  className={`flex items-center gap-2.5 min-h-[34px] px-3 py-1.5 border transition-colors duration-250 ${
+                                    isHovered
+                                      ? "border-seal/45 bg-seal-soft/45"
+                                      : "border-line bg-canvas/65"
+                                  }`}
+                                >
+                                  <span
+                                    className={`w-2 h-2 shrink-0 transition-colors duration-200 ${
+                                      isHovered
+                                        ? "bg-seal animate-pulse-soft"
+                                        : "bg-jade/70"
+                                    }`}
+                                  />
+                                  <p
+                                    className={`font-mono text-xs transition-colors duration-200 ${
+                                      isHovered
+                                        ? "text-seal font-medium"
+                                        : "text-ink-subtle"
+                                    }`}
+                                  >
+                                    {isHovered &&
+                                    edu.hoverCoursework?.length > 0 ? (
+                                      <Typewriter
+                                        words={edu.hoverCoursework}
+                                        typeSpeed={36}
+                                        deleteSpeed={16}
+                                        delaySpeed={1150}
+                                        loop={0}
+                                        cursor
+                                        cursorStyle="_"
+                                        cursorColor="var(--seal)"
+                                      />
+                                    ) : (
+                                      "Hover for standout coursework & grades ▸"
+                                    )}
+                                  </p>
+                                </div>
                               </motion.article>
                             </TooltipTrigger>
                             <TooltipContent side="bottom">

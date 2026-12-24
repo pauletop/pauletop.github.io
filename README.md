@@ -13,7 +13,8 @@ Designed with a **classical Japanese editorial aesthetic** (*Washi* paper, *Sumi
 - **Washi Paper & Sumi Ink Themes** — Seamless light/dark mode switch (`ThemeProvider` + inline head script for zero FOUC) adapting paper textures, ink contrast, and SVG ornaments.
 - **Scroll & Lattice Layouts (Beyond Generic Cards)** — Open *Byōbu* folding-screen service panels, *Shoji* partition grids, ruled ink ledgers, and *Kakejiku* hanging-scroll plates framed with custom SVG ornaments (`SeigaihaWave`, `LatticeCorners`, `ScrollDivider`, `SumiMountains`, `BambooSprig`, `VerticalStamp`).
 - **Disciplined Typography Hierarchy**
-  - **Display & Literary Serif:** `Cormorant Garamond` (headlines & italic artist signature)
+  - **Display & Literary Serif:** `Cormorant Garamond` (headlines & uppercase colophon watermark)
+  - **Calligraphy Signature:** `Water Brush` (Vietnamese ink-brush artist signature in Hero)
   - **Classical CJK Serif:** `Shippori Mincho` (Kanji numerals `壱 弐 参 肆`, vertical stamps, Hanko seals)
   - **Body Copy:** `Be Vietnam Pro` (clean English & Vietnamese legibility)
   - **Technical Metadata:** `JetBrains Mono` (scopes, timestamps, stack tags, metrics)

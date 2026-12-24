@@ -55,7 +55,6 @@
 
 @layer base {
   html {
-    scroll-behavior: smooth;
     background-color: var(--canvas);
     color: var(--ink);
   }
@@ -91,12 +90,6 @@
   :focus-visible {
     outline: 2px solid var(--seal);
     outline-offset: 2px;
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    html {
-      scroll-behavior: auto;
-    }
   }
 }
 
@@ -237,10 +230,10 @@
     color: var(--seal-soft);
   }
 
-  /* Refined hollow stroke for layered colophon watermark ("PAUL" behind "Nguyễn Minh Phú") */
+  /* Refined hollow stroke for layered colophon watermark ("PAUL e" behind "Nguyễn Minh Phú") */
   .outline-watermark {
     color: transparent;
-    -webkit-text-stroke: 1.15px color-mix(in srgb, var(--jade) 36%, var(--line-strong));
+    -webkit-text-stroke: 1.15px color-mix(in srgb, var(--jade) 38%, var(--line-strong));
     transition: -webkit-text-stroke-color 300ms ease, color 300ms ease;
   }
 
@@ -249,12 +242,12 @@
     color: color-mix(in srgb, var(--seal) 8%, transparent);
   }
 
-  /* Crisp contrast halo for foreground serif signature over watermark */
+  /* Crisp contrast halo for foreground calligraphy signature over watermark */
   .layered-name-shadow {
     text-shadow:
       1.5px 1.5px 0px var(--canvas),
       -1.5px -1.5px 0px var(--canvas),
-      0 4px 16px color-mix(in srgb, var(--canvas) 80%, transparent);
+      0 4px 16px color-mix(in srgb, var(--canvas) 82%, transparent);
   }
 
   /* Non-intrusive form validation styling */
@@ -266,7 +259,16 @@
     outline-color: var(--seal);
   }
 
+  /* Stuck-proof compositor page transition & stair curtain animations */
   @media (prefers-reduced-motion: no-preference) {
+    .animate-page-reveal {
+      animation: page-reveal 280ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    .animate-stair-wipe {
+      animation: stair-wipe 340ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
     .animate-ring-slow {
       animation: ring-drift 48s linear infinite;
     }
@@ -278,6 +280,38 @@
     .animate-pulse-soft {
       animation: pulse-soft 2.6s ease-in-out infinite;
     }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .animate-stair-wipe {
+      display: none;
+    }
+  }
+}
+
+@keyframes page-reveal {
+  0% {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes stair-wipe {
+  0% {
+    transform: scaleY(1);
+    visibility: visible;
+  }
+  99% {
+    transform: scaleY(0);
+    visibility: visible;
+  }
+  100% {
+    transform: scaleY(0);
+    visibility: hidden;
   }
 }
 

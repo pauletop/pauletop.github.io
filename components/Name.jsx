@@ -12,9 +12,9 @@ const SEAL_MOTTOS = [
 ];
 
 /**
- * Classical Portrait Colophon Signature ("Chữ lồng chữ" refined in unified Editorial Serif + Mincho).
- * Placed directly beneath the portrait scroll so typography never clashes inside body copy
- * and both Hero columns remain optically balanced.
+ * Classical Portrait Colophon Signature ("Chữ lồng chữ").
+ * - Back layer: Wide-tracked uppercase "PAUL" + petite lowercase "e"
+ * - Front layer: Expressive Vietnamese ink-brush calligraphy ("Nguyễn Minh Phú") + clickable Hanko seal
  */
 export default function Name({ className = "" }) {
   const [hovered, setHovered] = useState(false);
@@ -45,26 +45,28 @@ export default function Name({ className = "" }) {
       title="Click to press Hanko seal"
       className={`group relative flex flex-col items-center select-none cursor-pointer focus-visible:outline-2 focus-visible:outline-seal ${className}`}
     >
-      {/* Layered Name Lockup: Hollow Display Serif "PAUL" watermark behind Italic Serif "Nguyễn Minh Phú" */}
-      <div className="relative flex items-center justify-center px-6 py-2">
-        {/* Background watermark layer ("PAUL" + subtle 'e') */}
+      {/* Layered Name Lockup */}
+      <div className="relative flex items-center justify-center px-8 py-2.5">
+        {/* Background watermark layer: wide-spaced "PAUL" + petite "e" */}
         <motion.span
           aria-hidden="true"
           animate={{
-            x: hovered ? 9 : 0,
+            x: hovered ? 10 : 0,
             y: hovered ? -3 : 0,
             scale: hovered ? 1.03 : 1,
           }}
           transition={{ type: "spring", stiffness: 280, damping: 22 }}
-          className="font-display outline-watermark pointer-events-none absolute inset-x-0 text-center text-[54px] sm:text-[64px] leading-none font-bold tracking-[0.26em] uppercase whitespace-nowrap"
+          className="font-display outline-watermark pointer-events-none absolute inset-x-0 flex items-baseline justify-center leading-none font-bold uppercase whitespace-nowrap"
         >
-          PAUL
-          <span className="lowercase text-[26px] sm:text-[32px] tracking-normal opacity-75">
+          <span className="text-[50px] sm:text-[60px] tracking-[0.44em] sm:tracking-[0.5em]">
+            PAUL
+          </span>
+          <span className="lowercase text-[14px] sm:text-[17px] tracking-normal -ml-4 sm:-ml-5 opacity-70 font-semibold">
             e
           </span>
         </motion.span>
 
-        {/* Foreground literary italic signature + interactive Hanko seal */}
+        {/* Foreground Vietnamese ink-brush calligraphy signature + interactive Hanko seal */}
         <div className="relative z-10 flex items-center gap-3 pt-1">
           <motion.span
             animate={{
@@ -72,7 +74,7 @@ export default function Name({ className = "" }) {
               y: hovered ? 1 : 0,
             }}
             transition={{ type: "spring", stiffness: 320, damping: 24 }}
-            className="font-display italic font-bold layered-name-shadow text-[32px] sm:text-[38px] leading-none tracking-tight text-ink group-hover:text-seal transition-colors duration-300"
+            className="font-calligraphy layered-name-shadow text-[32px] sm:text-[39px] leading-[1.12] text-seal group-hover:text-ink dark:group-hover:text-[#fffdf7] transition-colors duration-300"
           >
             {SITE.fullName}
           </motion.span>
@@ -82,7 +84,7 @@ export default function Name({ className = "" }) {
               key={stampBurst}
               initial={stampBurst > 0 ? { scale: 1.35, rotate: -14 } : false}
               animate={{
-                scale: hovered ? 1.06 : 1,
+                scale: hovered ? 1.08 : 1,
                 rotate: hovered ? -6 : 0,
               }}
               transition={{ type: "spring", stiffness: 420, damping: 18 }}

@@ -7,6 +7,7 @@ import { ArrowRight, ArrowUpRight, CheckCircle2, Code2 } from "lucide-react";
 import { Typewriter } from "react-simple-typewriter";
 import Photo from "@/components/Photo";
 import Social from "@/components/Social";
+import RevealOnScroll from "@/components/RevealOnScroll";
 import {
   BambooSprig,
   LatticeCorners,
@@ -49,24 +50,29 @@ export default function Home() {
       {/* Delicate Sumi-e bamboo silhouette in top-right margin */}
       <BambooSprig className="hidden md:block absolute top-6 right-4 lg:right-10 w-28 lg:w-36 h-44 text-jade/20 dark:text-jade/15 z-0" />
 
-      {/* Hero — Scientifically balanced 2-column composition, clean font hierarchy */}
+      {/* Hero — Immediately visible on load & route return; balanced 2-column layout */}
       <section className="relative z-10 container mx-auto pt-10 pb-16 lg:pt-16 lg:pb-24">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
-          {/* Left Narrative Column: Mono Eyebrow -> Editorial Serif H1 -> Clean Sans Intro -> Actions -> Metrics */}
+          {/* Left Narrative Column */}
           <div className="lg:col-span-7 space-y-6 text-center lg:text-left order-2 lg:order-1 relative">
             <VerticalStamp
               kanji="序・紹介"
               className="hidden xl:flex absolute -left-12 top-1 opacity-75"
             />
 
-            {/* Crisp classical ledger eyebrow (no rounded green SaaS pill) */}
+            {/* Crisp classical ledger eyebrow */}
             <div className="inline-flex items-center gap-2.5 font-mono text-xs uppercase tracking-[0.22em] text-ink-subtle">
-              <span className="h-2 w-2 bg-seal inline-block" aria-hidden="true" />
+              <span
+                className="h-2 w-2 bg-seal inline-block"
+                aria-hidden="true"
+              />
               <span>{SITE.roleTag}</span>
               <span className="text-line-strong" aria-hidden="true">
                 /
               </span>
-              <span className="text-jade font-medium">{SITE.shortLocation}</span>
+              <span className="text-jade font-medium">
+                {SITE.shortLocation}
+              </span>
             </div>
 
             <h1 className="hero-title font-display font-bold text-ink">
@@ -87,7 +93,11 @@ export default function Home() {
                     strokeLinecap="round"
                     initial={{ pathLength: 0, opacity: 0 }}
                     animate={{ pathLength: 1, opacity: 1 }}
-                    transition={{ duration: 0.75, delay: 0.25, ease: EASE_OUT_EXPO }}
+                    transition={{
+                      duration: 0.75,
+                      delay: 0.2,
+                      ease: EASE_OUT_EXPO,
+                    }}
                   />
                 </motion.svg>
               </span>{" "}
@@ -151,7 +161,7 @@ export default function Home() {
             </div>
           </div>
 
-          {/* Right Portrait + Artist Signature Colophon Column */}
+          {/* Right Portrait + Artist Calligraphy Signature Colophon Column */}
           <div className="lg:col-span-5 order-1 lg:order-2 flex justify-center">
             <Photo />
           </div>
@@ -161,13 +171,13 @@ export default function Home() {
         <SumiMountains className="absolute left-0 right-0 -bottom-2 h-28 sm:h-36 w-full text-ink -z-10" />
       </section>
 
-      <div className="container mx-auto">
+      <RevealOnScroll className="container mx-auto">
         <ScrollDivider label="壱 · Services" />
-      </div>
+      </RevealOnScroll>
 
-      {/* Selected Services — Interactive 3-Fold Byōbu (Folding Screen) */}
+      {/* Selected Services — Progressive scroll reveal + Interactive 3-Fold Byōbu */}
       <section className="relative z-10 container mx-auto py-16 lg:py-20">
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10">
+        <RevealOnScroll className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10">
           <div className="flex items-start gap-4">
             <VerticalStamp
               kanji="役務"
@@ -189,20 +199,18 @@ export default function Home() {
             <span>See all 6 services</span>
             <ArrowRight className="h-4 w-4 group-hover:translate-x-1 transition-transform" />
           </Link>
-        </div>
+        </RevealOnScroll>
 
         <div className="border-y border-line-strong/60 divide-y md:divide-y-0 md:divide-x divide-line grid grid-cols-1 md:grid-cols-3">
           {featuredServices.map((service, idx) => {
             const isFocused = activeServiceIdx === idx;
             return (
-              <motion.article
+              <RevealOnScroll
                 key={service.id}
+                as="article"
+                delay={idx * 80}
                 onMouseEnter={() => setActiveServiceIdx(idx)}
                 onFocus={() => setActiveServiceIdx(idx)}
-                initial={{ opacity: 0, y: 12 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true, amount: 0.25 }}
-                transition={{ duration: 0.35, delay: idx * 0.06 }}
                 className={`group relative py-8 px-3 md:px-7 flex flex-col justify-between gap-6 transition-colors duration-300 ${
                   isFocused ? "bg-surface/75" : "hover:bg-surface/45"
                 }`}
@@ -268,19 +276,19 @@ export default function Home() {
                     <ArrowUpRight className="h-3.5 w-3.5" />
                   </Link>
                 </div>
-              </motion.article>
+              </RevealOnScroll>
             );
           })}
         </div>
       </section>
 
-      <div className="container mx-auto">
+      <RevealOnScroll className="container mx-auto">
         <ScrollDivider label="弐 · Selected Work" />
-      </div>
+      </RevealOnScroll>
 
-      {/* Selected Projects — Interactive Master-Detail Scroll Index + Live Kakejiku Preview */}
+      {/* Selected Projects — Progressive scroll reveal + Master-Detail Live Kakejiku Preview */}
       <section className="relative z-10 container mx-auto py-16 lg:py-20">
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10">
+        <RevealOnScroll className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10">
           <div className="flex items-start gap-4">
             <VerticalStamp
               kanji="作品"
@@ -302,7 +310,7 @@ export default function Home() {
             <span>Explore all {PROJECTS.length} projects</span>
             <ArrowRight className="h-4 w-4 group-hover:translate-x-1 transition-transform" />
           </Link>
-        </div>
+        </RevealOnScroll>
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start">
           {/* Interactive Index Ledger (Left 7 cols) */}
@@ -310,8 +318,10 @@ export default function Home() {
             {featuredProjects.map((project, idx) => {
               const isSelected = activeProjectIdx === idx;
               return (
-                <article
+                <RevealOnScroll
                   key={project.slug}
+                  as="article"
+                  delay={idx * 70}
                   onMouseEnter={() => setActiveProjectIdx(idx)}
                   onFocus={() => setActiveProjectIdx(idx)}
                   className={`group relative ledger-row py-6 px-3 sm:px-5 transition-colors duration-250 ${
@@ -329,7 +339,8 @@ export default function Home() {
                   <Link href="/projects" className="block space-y-2">
                     <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-[11px] text-ink-subtle">
                       <span className="text-seal font-semibold">
-                        {KANJI_NUMS[idx]} · {project.num} — {project.categoryLabel}
+                        {KANJI_NUMS[idx]} · {project.num} —{" "}
+                        {project.categoryLabel}
                       </span>
                       <span>{project.duration}</span>
                     </div>
@@ -366,13 +377,16 @@ export default function Home() {
                       </span>
                     </div>
                   </Link>
-                </article>
+                </RevealOnScroll>
               );
             })}
           </div>
 
           {/* Live Kakejiku Plate Preview (Right 5 cols — crossfades smoothly on hover) */}
-          <div className="hidden lg:block lg:col-span-5 lg:sticky lg:top-24">
+          <RevealOnScroll
+            delay={120}
+            className="hidden lg:block lg:col-span-5 lg:sticky lg:top-24"
+          >
             <div className="shoji-panel p-4 space-y-4">
               <LatticeCorners size={18} className="text-seal/70" />
 
@@ -448,12 +462,15 @@ export default function Home() {
                 </motion.div>
               </AnimatePresence>
             </div>
-          </div>
+          </RevealOnScroll>
         </div>
       </section>
 
       {/* Classical Scroll Banner Callout */}
-      <section className="relative z-10 container mx-auto pb-20">
+      <RevealOnScroll
+        as="section"
+        className="relative z-10 container mx-auto pb-20"
+      >
         <div className="group shoji-panel overflow-hidden">
           <LatticeCorners size={20} />
           <SeigaihaWave className="h-6 w-full text-line-strong/30" />
@@ -496,7 +513,7 @@ export default function Home() {
             </div>
           </div>
         </div>
-      </section>
+      </RevealOnScroll>
     </div>
   );
 }

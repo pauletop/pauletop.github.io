@@ -3,6 +3,7 @@ import {
   Be_Vietnam_Pro,
   JetBrains_Mono,
   Shippori_Mincho,
+  Water_Brush,
 } from "next/font/google";
 import "./globals.css";
 import { VT323 } from "./fonts";
@@ -21,6 +22,13 @@ const shipporiMincho = Shippori_Mincho({
   weight: ["500", "700", "800"],
   variable: "--font-mincho",
   preload: false,
+  display: "swap",
+});
+
+const waterBrush = Water_Brush({
+  subsets: ["latin", "vietnamese"],
+  weight: ["400"],
+  variable: "--font-calligraphy",
   display: "swap",
 });
 
@@ -82,7 +90,7 @@ export default function RootLayout({ children }) {
     <html
       lang="en"
       suppressHydrationWarning
-      className={`${cormorant.variable} ${shipporiMincho.variable} ${beVietnamPro.variable} ${jetbrainsMono.variable} ${VT323.variable}`}
+      className={`${cormorant.variable} ${shipporiMincho.variable} ${waterBrush.variable} ${beVietnamPro.variable} ${jetbrainsMono.variable} ${VT323.variable}`}
     >
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />

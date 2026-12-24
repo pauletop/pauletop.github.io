@@ -11,6 +11,7 @@ import {
   SeigaihaWave,
   VerticalStamp,
 } from "@/components/EastAsianOrnaments";
+import RevealOnScroll from "@/components/RevealOnScroll";
 import { Button } from "@/components/ui/button";
 import { SERVICES, WORKFLOW_STEPS } from "@/lib/data";
 
@@ -65,13 +66,11 @@ export default function ServicesPage() {
               const isRightCol = idx % 2 === 1;
               const hasTopBorder = idx >= 2;
               return (
-                <motion.article
+                <RevealOnScroll
                   key={service.id}
                   id={service.id}
-                  initial={{ opacity: 0, y: 12 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true, amount: 0.15 }}
-                  transition={{ duration: 0.3, delay: (idx % 2) * 0.06 }}
+                  as="article"
+                  delay={(idx % 2) * 70}
                   className={`group relative p-7 sm:p-9 flex flex-col justify-between gap-6 hover:bg-seal-soft/30 transition-colors duration-300 ${
                     isRightCol ? "md:border-l md:border-line" : ""
                   } ${hasTopBorder ? "md:border-t md:border-line" : ""}`}
@@ -134,7 +133,7 @@ export default function ServicesPage() {
                       </span>
                     ))}
                   </div>
-                </motion.article>
+                </RevealOnScroll>
               );
             })}
           </div>
