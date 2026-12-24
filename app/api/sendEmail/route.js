@@ -1,19 +1,27 @@
-import crypto from "crypto";
 import nodemailer from "nodemailer";
 import {
   buildReplyEmailHtml,
   buildReplyEmailText,
   escapeHtml,
 } from "@/lib/replyEmailTemplate";
+import {
+  consumeReplyToken,
+  mintReplyToken,
+  verifyReplyToken,
+} from "@/lib/replyToken";
 
-const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const EMAIL_REGEX = /^[^\s@]+\@[^\s@]+\.[^\s@]+$/;
 
-function verifySecret(provided = "", expected = "") {
-  if (!provided || !expected) return false;
-  const a = crypto.createHash("sha256").update(String(provided)).digest();
-  const b = crypto.createHash("sha256").update(String(expected)).digest();
-  return crypto.timingSafeEqual(a, b);
-}
+const TOKEN_ERROR_MESSAGES = {
+  server_not_configured: "REPLY_SECRET is not configured on the server.",
+  missing:
+    "Missing reply token. Open this page from the Reply button in your inquiry email.",
+  malformed: "Invalid reply token format.",
+  invalid_signature: "Reply token signature is invalid.",
+  expired:
+    "This reply link has expired (3 days after arrival, or 1 hour after first open).",
+  used: "This reply link has already been used.",
+};
 
 function resolveSiteUrl(request) {
   const configured = process.env.NEXT_PUBLIC_SITE_URL || "";
@@ -30,7 +38,7 @@ function resolveSiteUrl(request) {
 
 function buildEmailHtml(
   { title, name, email, phone, choice, time, message },
-  siteUrl = ""
+  replyHref = ""
 ) {
   const safeTitle = escapeHtml(title || "New portfolio inquiry");
   const safeName = escapeHtml(name || "Unknown sender");
@@ -49,14 +57,11 @@ function buildEmailHtml(
   const replySubject = encodeURIComponent(
     `Re: ${choice || "Portfolio Inquiry"} - Portfolio Inquiry`
   );
-  const replyParams = new URLSearchParams({
-    to: email || "",
-    name: name || "",
-    scope: choice || "General inquiry",
-  }).toString();
-  const replyHref = siteUrl
-    ? `${siteUrl}/reply?${replyParams}`
-    : `mailto:${email || ""}?subject=${replySubject}`;
+  const finalReplyHref =
+    replyHref || `mailto:${email || ""}?subject=${replySubject}`;
+  const replyHint = replyHref
+    ? "Link valid for 3 days (drops to 1 hour once opened) &middot; single-use"
+    : "Add REPLY_SECRET to enable one-click Washi reply links";
 
   return `<!DOCTYPE html>
 <html lang="en">
@@ -141,8 +146,8 @@ function buildEmailHtml(
             </tr>
             <tr>
               <td class="email-pad" style="padding:0 32px 28px 32px;">
-                <a href="${escapeHtml(replyHref)}" class="cta-btn" style="display:inline-block;padding:12px 24px;background-color:#b9382c;color:#fffdf7;font-size:14px;font-weight:600;text-decoration:none;">Reply to ${safeName} &rarr;</a>
-                <div style="margin-top:8px;font-size:12px;color:#78716c;">or <a href="mailto:${safeEmail}?subject=${replySubject}" style="color:#962b21;text-decoration:underline;">open plain mailto</a></div>
+                <a href="${escapeHtml(finalReplyHref)}" class="cta-btn" style="display:inline-block;padding:12px 24px;background-color:#b9382c;color:#fffdf7;font-size:14px;font-weight:600;text-decoration:none;">Reply to ${safeName} &rarr;</a>
+                <div style="margin-top:8px;font-size:12px;color:#78716c;">${replyHint} &middot; or <a href="mailto:${safeEmail}?subject=${replySubject}" style="color:#962b21;text-decoration:underline;">open plain mailto</a></div>
               </td>
             </tr>
             <tr>
@@ -199,28 +204,26 @@ export async function POST(request) {
     },
   });
 
-  // Internal reply mode (protected by REPLY_SECRET)
+  // Internal reply mode (protected strictly by single-use HMAC reply token)
   if (body.kind === "reply") {
-    const expectedSecret = process.env.REPLY_SECRET;
-    if (!expectedSecret) {
+    const providedToken =
+      request.headers.get("x-reply-token") || body.token || "";
+    const tokenCheck = verifyReplyToken(providedToken, process.env.REPLY_SECRET);
+
+    if (!tokenCheck.valid) {
+      const status = tokenCheck.reason === "server_not_configured" ? 500 : 401;
       return new Response(
         JSON.stringify({
-          message: "REPLY_SECRET is not configured on the server.",
+          message:
+            TOKEN_ERROR_MESSAGES[tokenCheck.reason] ||
+            "Unauthorized reply token.",
+          reason: tokenCheck.reason,
         }),
-        { status: 500, headers: { "Content-Type": "application/json" } }
+        { status, headers: { "Content-Type": "application/json" } }
       );
     }
 
-    const providedSecret =
-      request.headers.get("x-reply-secret") || body.secret || "";
-    if (!verifySecret(providedSecret, expectedSecret)) {
-      return new Response(
-        JSON.stringify({ message: "Unauthorized: invalid REPLY_SECRET." }),
-        { status: 401, headers: { "Content-Type": "application/json" } }
-      );
-    }
-
-    const to = String(body.to || "").trim();
+    const to = String(body.to || tokenCheck.payload.to || "").trim();
     const subject = String(body.subject || "").trim();
     const messageBody = String(body.body || "").trim();
 
@@ -238,8 +241,10 @@ export async function POST(request) {
     }
 
     const replyData = {
-      recipientName: String(body.recipientName || "").trim(),
-      scope: String(body.scope || "").trim(),
+      recipientName: String(
+        body.recipientName || tokenCheck.payload.name || ""
+      ).trim(),
+      scope: String(body.scope || tokenCheck.payload.scope || "").trim(),
       subject,
       greeting: String(body.greeting || "").trim(),
       body: messageBody,
@@ -268,6 +273,9 @@ export async function POST(request) {
         html: buildReplyEmailHtml(replyData),
       });
 
+      // Immediately consume & remove the token from the Map so it is single-use
+      consumeReplyToken(tokenCheck.payload.jti);
+
       return new Response(
         JSON.stringify({ message: "Reply sent successfully!", result }),
         { status: 200, headers: { "Content-Type": "application/json" } }
@@ -284,26 +292,52 @@ export async function POST(request) {
     }
   }
 
-  // Default incoming inquiry mode
+  // Default incoming inquiry mode — mint a 3-day token ONLY into the owner's email
   const { title, name, email, phone, choice, time, message } = body;
+  const senderEmail = String(email || "").trim();
+  if (!EMAIL_REGEX.test(senderEmail) || !String(message || "").trim()) {
+    return new Response(
+      JSON.stringify({ message: "Valid email and message are required." }),
+      { status: 400, headers: { "Content-Type": "application/json" } }
+    );
+  }
+
   const siteUrl = resolveSiteUrl(request);
+  let replyHref = "";
+  if (siteUrl && process.env.REPLY_SECRET) {
+    const { token } = mintReplyToken({
+      to: senderEmail,
+      name: String(name || "").trim(),
+      scope: String(choice || "General inquiry").trim(),
+      secret: process.env.REPLY_SECRET,
+    });
+    replyHref = `${siteUrl}/reply?token=${encodeURIComponent(token)}`;
+  }
 
   try {
-    const result = await transporter.sendMail({
+    await transporter.sendMail({
       from: process.env.EMAIL_USER,
-      replyTo: email,
+      replyTo: senderEmail,
       to: process.env.EMAIL_USER,
       cc: process.env.EMAIL_CC,
       subject: `[Portfolio] ${choice || "Inquiry"} — ${name || "New sender"}`,
-      text: buildEmailText({ name, email, phone, choice, time, message }),
+      text: buildEmailText({
+        name,
+        email: senderEmail,
+        phone,
+        choice,
+        time,
+        message,
+      }),
       html: buildEmailHtml(
-        { title, name, email, phone, choice, time, message },
-        siteUrl
+        { title, name, email: senderEmail, phone, choice, time, message },
+        replyHref
       ),
     });
 
+    // Never return the minted reply token to the public contact form caller
     return new Response(
-      JSON.stringify({ message: "Email sent successfully!", result }),
+      JSON.stringify({ message: "Email sent successfully!" }),
       { status: 200, headers: { "Content-Type": "application/json" } }
     );
   } catch (error) {

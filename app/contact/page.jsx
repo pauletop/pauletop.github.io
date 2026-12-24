@@ -2,7 +2,6 @@
 
 import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import emailjs from "@emailjs/browser";
 import {
   Check,
   Copy,
@@ -94,10 +93,6 @@ function ContactFormInner() {
     e.preventDefault();
     if (submitting) return;
 
-    const serviceId = process.env.NEXT_PUBLIC_SERVICE_ID;
-    const templateId = process.env.NEXT_PUBLIC_TEMPLATE_ID;
-    const publicKey = process.env.NEXT_PUBLIC_PUBLIC_KEY;
-
     const payload = {
       title: "Freelance or remote inquiry",
       time: new Date().toLocaleString("en-US", {
@@ -112,19 +107,30 @@ function ContactFormInner() {
       message: message.trim(),
     };
 
-    if (!serviceId || !templateId || !publicKey) {
-      setDialog({
-        open: true,
-        tone: "error",
-        title: "Email service not configured",
-        description: `Please email me directly at ${SITE.email} so I don't miss your message.`,
-      });
-      return;
-    }
-
     setSubmitting(true);
     try {
-      await emailjs.send(serviceId, templateId, payload, { publicKey });
+      const response = await fetch("/api/sendEmail", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+
+      if (!response.ok) {
+        const data = await response.json().catch(() => ({}));
+        setDialog({
+          open: true,
+          tone: "error",
+          title:
+            response.status === 500
+              ? "Email service not configured"
+              : "Could not send message",
+          description:
+            data.message ||
+            `Something went wrong with the form service. Please write directly to ${SITE.email}.`,
+        });
+        return;
+      }
+
       setDialog({
         open: true,
         tone: "success",
