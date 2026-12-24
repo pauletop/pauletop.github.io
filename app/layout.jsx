@@ -1,7 +1,6 @@
 import {
   Cormorant_Garamond,
   Be_Vietnam_Pro,
-  JetBrains_Mono,
   Shippori_Mincho,
   Water_Brush,
 } from "next/font/google";
@@ -36,13 +35,6 @@ const beVietnamPro = Be_Vietnam_Pro({
   subsets: ["latin", "vietnamese"],
   weight: ["300", "400", "500", "600", "700"],
   variable: "--font-be-vietnam",
-  display: "swap",
-});
-
-const jetbrainsMono = JetBrains_Mono({
-  subsets: ["latin", "vietnamese"],
-  weight: ["400", "500", "600"],
-  variable: "--font-jetbrains-mono",
   display: "swap",
 });
 
@@ -90,9 +82,19 @@ export default function RootLayout({ children }) {
     <html
       lang="en"
       suppressHydrationWarning
-      className={`${cormorant.variable} ${shipporiMincho.variable} ${waterBrush.variable} ${beVietnamPro.variable} ${jetbrainsMono.variable} ${VT323.variable}`}
+      className={`${cormorant.variable} ${shipporiMincho.variable} ${waterBrush.variable} ${beVietnamPro.variable} ${VT323.variable}`}
     >
       <head>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link
+          rel="preconnect"
+          href="https://fonts.gstatic.com"
+          crossOrigin="anonymous"
+        />
+        <link
+          rel="stylesheet"
+          href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&display=swap"
+        />
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
       </head>
       <body>
