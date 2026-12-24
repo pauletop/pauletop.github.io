@@ -117,14 +117,17 @@ function ContactFormInner() {
 
       if (!response.ok) {
         const data = await response.json().catch(() => ({}));
+        const isConfigError =
+          typeof data.message === "string" &&
+          data.message.toLowerCase().includes("not configured");
         setDialog({
           open: true,
           tone: "error",
-          title:
-            response.status === 500
-              ? "Email service not configured"
-              : "Could not send message",
+          title: isConfigError
+            ? "Email service not configured"
+            : "Could not send message",
           description:
+            data.error ||
             data.message ||
             `Something went wrong with the form service. Please write directly to ${SITE.email}.`,
         });
