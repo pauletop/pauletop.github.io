@@ -2,6 +2,7 @@
 
 import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
+import emailjs from "@emailjs/browser";
 import {
   Check,
   Copy,
@@ -93,7 +94,21 @@ function ContactFormInner() {
     e.preventDefault();
     if (submitting) return;
 
-    const payload = {
+    const serviceId = process.env.NEXT_PUBLIC_SERVICE_ID;
+    const templateId = process.env.NEXT_PUBLIC_TEMPLATE_ID;
+    const publicKey = process.env.NEXT_PUBLIC_PUBLIC_KEY;
+
+    if (!serviceId || !templateId || !publicKey) {
+      setDialog({
+        open: true,
+        tone: "error",
+        title: "Email service not configured",
+        description: `Please email me directly at ${SITE.email} so I don't miss your message.`,
+      });
+      return;
+    }
+
+    const basePayload = {
       title: "Freelance or remote inquiry",
       time: new Date().toLocaleString("en-US", {
         timeZone: "Asia/Ho_Chi_Minh",
@@ -109,30 +124,39 @@ function ContactFormInner() {
 
     setSubmitting(true);
     try {
-      const response = await fetch("/api/sendEmail", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
-      });
+      // Mint a 3-day token via /api/replyToken (falls back to mailto if unavailable)
+      let replyUrl = `mailto:${encodeURIComponent(
+        basePayload.email
+      )}?subject=${encodeURIComponent(
+        `Re: ${basePayload.choice} - Portfolio Inquiry`
+      )}`;
 
-      if (!response.ok) {
-        const data = await response.json().catch(() => ({}));
-        const isConfigError =
-          typeof data.message === "string" &&
-          data.message.toLowerCase().includes("not configured");
-        setDialog({
-          open: true,
-          tone: "error",
-          title: isConfigError
-            ? "Email service not configured"
-            : "Could not send message",
-          description:
-            data.error ||
-            data.message ||
-            `Something went wrong with the form service. Please write directly to ${SITE.email}.`,
+      try {
+        const tokenRes = await fetch("/api/replyToken", {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            to: basePayload.email,
+            name: basePayload.name,
+            scope: basePayload.choice,
+          }),
         });
-        return;
+        if (tokenRes.ok) {
+          const tokenData = await tokenRes.json();
+          if (tokenData.replyUrl) {
+            replyUrl = tokenData.replyUrl;
+          }
+        }
+      } catch {
+        // Keep mailto fallback so contact submission still succeeds
       }
+
+      await emailjs.send(
+        serviceId,
+        templateId,
+        { ...basePayload, reply_url: replyUrl },
+        { publicKey }
+      );
 
       setDialog({
         open: true,

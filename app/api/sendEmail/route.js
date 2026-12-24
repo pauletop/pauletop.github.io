@@ -7,6 +7,7 @@ import {
 import {
   consumeReplyToken,
   mintReplyToken,
+  resolveSigningSecret,
   verifyReplyToken,
 } from "@/lib/replyToken";
 
@@ -208,7 +209,7 @@ export async function POST(request) {
   if (body.kind === "reply") {
     const providedToken =
       request.headers.get("x-reply-token") || body.token || "";
-    const tokenCheck = verifyReplyToken(providedToken, process.env.REPLY_SECRET);
+    const tokenCheck = verifyReplyToken(providedToken, resolveSigningSecret());
 
     if (!tokenCheck.valid) {
       const status = tokenCheck.reason === "server_not_configured" ? 500 : 401;
@@ -304,12 +305,13 @@ export async function POST(request) {
 
   const siteUrl = resolveSiteUrl(request);
   let replyHref = "";
-  if (siteUrl && process.env.REPLY_SECRET) {
+  const signingSecret = resolveSigningSecret();
+  if (siteUrl && signingSecret) {
     const { token } = mintReplyToken({
       to: senderEmail,
       name: String(name || "").trim(),
       scope: String(choice || "General inquiry").trim(),
-      secret: process.env.REPLY_SECRET,
+      secret: signingSecret,
     });
     replyHref = `${siteUrl}/reply?token=${encodeURIComponent(token)}`;
   }
